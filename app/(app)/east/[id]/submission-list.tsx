@@ -26,9 +26,9 @@ export function SubmissionList({
           {submissions.map((submission) => (
             <li key={submission.id} className="flex items-center gap-3 px-1 py-3">
               {submission.file_type === "pdf" ? (
-                <FileText className="size-4 shrink-0 text-ink-faint" strokeWidth={1.75} />
+                <FileText className="pointer-events-none size-4 shrink-0 text-ink-faint" strokeWidth={1.75} />
               ) : (
-                <FileImage className="size-4 shrink-0 text-ink-faint" strokeWidth={1.75} />
+                <FileImage className="pointer-events-none size-4 shrink-0 text-ink-faint" strokeWidth={1.75} />
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-ink">
@@ -44,9 +44,9 @@ export function SubmissionList({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${userNames[submission.user_id] ?? ""} の解答をダウンロード`}
-                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface-2 text-ink-muted transition-colors hover:border-zinc-500 hover:text-ink active:scale-[0.98]"
+                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface-2 text-ink-muted transition-colors hover:border-gray-400 hover:text-ink active:scale-[0.98]"
               >
-                <Download className="size-4" strokeWidth={1.75} />
+                <Download className="pointer-events-none size-4" strokeWidth={1.75} />
               </a>
             </li>
           ))}

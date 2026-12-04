@@ -90,7 +90,7 @@ export default async function EastTestPage({
           href={pdfUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-zinc-500 hover:bg-[#1d1d21] active:scale-[0.98]"
+          className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2 active:scale-[0.98]"
         >
           <ExternalLink className="size-4" strokeWidth={1.75} />
           問題 PDF を開く

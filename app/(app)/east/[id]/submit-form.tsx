@@ -28,9 +28,9 @@ export function SubmitForm({
       <h2 className="text-sm font-semibold">解答用紙の提出</h2>
 
       {submission ? (
-        <div className="rounded-lg border border-line bg-surface/60 p-4">
+        <div className="rounded-lg border border-line bg-surface p-4">
           <div className="flex items-center gap-2 text-xs font-medium text-ink">
-            <CheckCircle2 className="size-4 text-zinc-400" strokeWidth={1.75} />
+            <CheckCircle2 className="size-4 text-gray-500" strokeWidth={1.75} />
             提出済み
           </div>
           <p className="mt-1.5 truncate text-[11px] text-ink-faint">
@@ -44,9 +44,9 @@ export function SubmitForm({
               href={publicFileUrl(submission.file_path)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-zinc-500 active:scale-[0.98]"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400 active:scale-[0.98]"
             >
-              <Download className="size-3.5" strokeWidth={1.75} />
+              <Download className="pointer-events-none size-3.5" strokeWidth={1.75} />
               自分の解答を開く
             </a>
             {showForm ? null : (
@@ -82,8 +82,8 @@ export function SubmitForm({
         >
           <input type="hidden" name="test_id" value={testId} />
 
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-8 text-center transition-colors hover:border-zinc-500 hover:bg-surface-2/50">
-            <Upload className="size-5 text-ink-faint" strokeWidth={1.75} />
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-8 text-center transition-colors hover:border-gray-400 hover:bg-surface-2">
+            <Upload className="pointer-events-none size-5 text-ink-faint" strokeWidth={1.75} />
             <span className="text-sm font-medium text-ink">
               {fileName || "解答用紙を選択"}
             </span>
@@ -99,7 +99,7 @@ export function SubmitForm({
           </label>
 
           {error ? (
-            <p className="text-xs font-medium text-red-400" role="alert">
+            <p className="text-xs font-medium text-accent" role="alert">
               {error}
             </p>
           ) : null}

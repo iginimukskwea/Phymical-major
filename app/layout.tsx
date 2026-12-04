@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Phymical-major",
-    statusBarStyle: "black-translucent",
+    // ライトテーマなので白背景 + 濃色ステータスバー文字にする
+    statusBarStyle: "default",
   },
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
@@ -21,10 +22,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#09090b",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  // ノッチ / ダイナミックアイランド領域まで描画し、各所でセーフエリア余白を確保する
   viewportFit: "cover",
 };
 
@@ -35,7 +37,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ja" suppressHydrationWarning>
-      <body className="min-h-dvh bg-canvas text-ink antialiased">{children}</body>
+      <body className="min-h-dvh bg-canvas text-ink antialiased">
+        {children}
+      </body>
     </html>
   );
 }

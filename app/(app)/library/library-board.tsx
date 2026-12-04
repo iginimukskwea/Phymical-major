@@ -80,7 +80,7 @@ export function LibraryBoard({
               onClick={() => open("upload")}
               disabled={folders.length === 0}
             >
-              <Upload className="size-4" strokeWidth={2} />
+              <Upload className="pointer-events-none size-4" strokeWidth={2} />
               投稿
             </Button>
           </div>
@@ -106,7 +106,7 @@ export function LibraryBoard({
             <Input name="name" required maxLength={80} placeholder="例: 重要問題集 物理" />
           </Field>
           {error ? (
-            <p className="text-xs font-medium text-red-400" role="alert">
+            <p className="text-xs font-medium text-accent" role="alert">
               {error}
             </p>
           ) : null}
@@ -142,8 +142,8 @@ export function LibraryBoard({
             </Select>
           </Field>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-7 text-center transition-colors hover:border-zinc-500 hover:bg-surface-2/50">
-            <Upload className="size-5 text-ink-faint" strokeWidth={1.75} />
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-7 text-center transition-colors hover:border-gray-400 hover:bg-surface-2">
+            <Upload className="pointer-events-none size-5 text-ink-faint" strokeWidth={1.75} />
             <span className="text-sm font-medium text-ink">
               {fileName || "PDF を選択"}
             </span>
@@ -158,7 +158,7 @@ export function LibraryBoard({
           </label>
 
           {error ? (
-            <p className="text-xs font-medium text-red-400" role="alert">
+            <p className="text-xs font-medium text-accent" role="alert">
               {error}
             </p>
           ) : null}
@@ -222,7 +222,7 @@ export function LibraryBoard({
                       rel="noopener noreferrer"
                       className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80"
                     >
-                      <Download className="size-4 shrink-0 text-ink-faint" strokeWidth={1.75} />
+                      <Download className="pointer-events-none size-4 shrink-0 text-ink-faint" strokeWidth={1.75} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-ink">
                           {file.file_name}
@@ -249,9 +249,9 @@ export function LibraryBoard({
                             }
                           });
                         }}
-                        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-red-400 active:scale-[0.98]"
+                        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
                       >
-                        <Trash2 className="size-4" strokeWidth={1.75} />
+                        <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
                       </button>
                     ) : null}
                   </li>

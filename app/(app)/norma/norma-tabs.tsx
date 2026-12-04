@@ -87,8 +87,8 @@ function TabButton({
       className={cn(
         "flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35",
         active
-          ? "bg-surface-2 text-ink shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]"
-          : "text-ink-muted hover:bg-surface-2/60 hover:text-ink",
+          ? "bg-white text-ink shadow-sm ring-1 ring-line-strong"
+          : "text-ink-muted hover:bg-white/70 hover:text-ink",
       )}
     >
       {icon}
@@ -178,7 +178,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
       </div>
 
       {!isGuest ? (
-        <div className="space-y-3 rounded-lg border border-line bg-surface/60 p-3.5">
+        <div className="space-y-3 rounded-lg border border-line bg-surface p-3.5">
           <p className="text-xs font-medium text-ink-muted">範囲で一括チェック</p>
           <div className="flex items-end gap-2">
             <div className="flex-1">
@@ -247,7 +247,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
             </Button>
           </div>
           {message ? (
-            <p className="text-xs font-medium text-red-400" role="alert">
+            <p className="text-xs font-medium text-accent" role="alert">
               {message}
             </p>
           ) : null}
@@ -268,9 +268,9 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label="前の100問"
                 disabled={currentPage === 0}
                 onClick={() => jumpToRange(currentPage - 1)}
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-zinc-500 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
               >
-                <ChevronLeft className="size-4" strokeWidth={2} />
+                <ChevronLeft className="pointer-events-none size-4" strokeWidth={2} />
               </button>
               <span className="tabular w-14 text-center text-[11px] text-ink-faint">
                 {start}–{end}
@@ -280,9 +280,9 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label="次の100問"
                 disabled={currentPage >= pageCount - 1}
                 onClick={() => jumpToRange(currentPage + 1)}
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-zinc-500 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
               >
-                <ChevronRight className="size-4" strokeWidth={2} />
+                <ChevronRight className="pointer-events-none size-4" strokeWidth={2} />
               </button>
             </div>
           ) : null}
@@ -302,15 +302,15 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 className={cn(
                   "tabular relative flex h-9 cursor-pointer items-center justify-center rounded-md border text-[11px] font-medium transition-colors active:scale-[0.96]",
                   isDone
-                    ? "border-accent/50 bg-accent/15 text-red-300"
-                    : "border-line-strong bg-surface text-ink-faint hover:border-zinc-500 hover:text-ink",
+                    ? "border-accent/40 bg-accent/5 text-accent"
+                    : "border-line-strong bg-white text-ink-muted hover:border-gray-400 hover:bg-surface-2 hover:text-ink",
                   (isGuest || pending) && "cursor-not-allowed opacity-60",
                 )}
               >
                 {number}
                 {isDone ? (
                   <Check
-                    className="absolute right-0.5 top-0.5 size-2 text-red-400"
+                    className="absolute right-0.5 top-0.5 size-2 text-accent"
                     strokeWidth={3}
                   />
                 ) : null}
@@ -343,16 +343,16 @@ function RankingPanel({ ranking, quota, username }: Props) {
               key={entry.userId}
               className={cn(
                 "flex items-center gap-3 py-2.5",
-                isMe && "-mx-2 rounded-md bg-surface px-2",
+                isMe && "-mx-2 rounded-md bg-surface-2 px-2",
               )}
             >
               <span
                 className={cn(
                   "tabular w-6 shrink-0 text-center text-sm font-semibold",
                   entry.rank === 1
-                    ? "text-amber-400"
+                    ? "text-amber-700"
                     : entry.rank === 2
-                      ? "text-zinc-300"
+                      ? "text-gray-600"
                       : "text-ink-faint",
                 )}
               >

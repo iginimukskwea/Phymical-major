@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #09090b;
-  --color-canvas-soft: #0b0b0d;
-  --color-surface: #101012;
-  --color-surface-2: #17171a;
-  --color-line: #1f1f23;
-  --color-line-strong: #2e2e34;
-  --color-ink: #f2f2f3;
-  --color-ink-muted: #a1a1aa;
-  --color-ink-faint: #6f6f78;
+  /* ライトテーマ固定 (OS のダークモード設定には追従しない) */
+  --color-canvas: #ffffff;
+  --color-canvas-soft: #ffffff;
+  --color-surface: #f9fafb;
+  --color-surface-2: #f3f4f6;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+  --color-ink: #111827;
+  --color-ink-muted: #4b5563;
+  --color-ink-faint: #6b7280;
   --color-accent: #dc2626;
   --color-accent-hover: #b91c1c;
 
@@ -47,7 +48,9 @@
 
   html {
     -webkit-text-size-adjust: 100%;
-    color-scheme: dark;
+    /* ダークモード固定を防ぐ: 常にライトのネイティブ UI を使う */
+    color-scheme: light;
+    background-color: #ffffff;
   }
 
   body {
@@ -60,8 +63,8 @@
   }
 
   ::selection {
-    background-color: color-mix(in srgb, var(--color-accent) 32%, transparent);
-    color: #fff;
+    background-color: color-mix(in srgb, var(--color-accent) 18%, transparent);
+    color: var(--color-ink);
   }
 
   :focus-visible {
@@ -70,7 +73,6 @@
 
   input[type="date"]::-webkit-calendar-picker-indicator,
   input[type="time"]::-webkit-calendar-picker-indicator {
-    filter: invert(0.7);
     cursor: pointer;
   }
 }
@@ -90,6 +92,15 @@
 
   .tabular {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* PWA standalone 時のセーフエリア (ノッチ / ダイナミックアイランド) 回避 */
+  .safe-t {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  .safe-b {
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 }
 

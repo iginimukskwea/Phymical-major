@@ -121,7 +121,7 @@ export function ScheduleBoard({
           </Field>
 
           {error ? (
-            <p className="text-xs font-medium text-red-400" role="alert">
+            <p className="text-xs font-medium text-accent" role="alert">
               {error}
             </p>
           ) : null}
@@ -148,7 +148,7 @@ export function ScheduleBoard({
             <section key={date} className="space-y-2">
               <h2
                 className={cn(
-                  "sticky top-14 z-10 -mx-1 bg-canvas/95 px-1 py-1.5 text-xs font-semibold text-ink-muted backdrop-blur",
+                  "sticky top-[calc(3.5rem+max(0.75rem,env(safe-area-inset-top)))] z-10 -mx-1 bg-canvas/95 px-1 py-1.5 text-xs font-semibold text-ink-muted backdrop-blur",
                   date === jstDateString() && "text-ink",
                 )}
               >
@@ -185,7 +185,7 @@ export function ScheduleBoard({
                           }}
                           className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink active:scale-[0.98]"
                         >
-                          <Pencil className="size-4" strokeWidth={1.75} />
+                          <Pencil className="pointer-events-none size-4" strokeWidth={1.75} />
                         </button>
                         <button
                           type="button"
@@ -197,9 +197,9 @@ export function ScheduleBoard({
                               await deleteSchedule(schedule.id);
                             });
                           }}
-                          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-red-400 active:scale-[0.98]"
+                          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
                         >
-                          <Trash2 className="size-4" strokeWidth={1.75} />
+                          <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
                         </button>
                       </span>
                     ) : null}

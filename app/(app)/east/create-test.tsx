@@ -14,7 +14,7 @@ export function CreateTest() {
   if (!open) {
     return (
       <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
-        <Plus className="size-4" strokeWidth={2} />
+        <Plus className="pointer-events-none size-4" strokeWidth={2} />
         テストを配信
       </Button>
     );
@@ -68,18 +68,18 @@ export function CreateTest() {
           name="pdf"
           accept="application/pdf"
           required
-          className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-zinc-600"
+          className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-gray-400"
         />
       </div>
 
       {error ? (
-        <p className="text-xs font-medium text-red-400" role="alert">
+        <p className="text-xs font-medium text-accent" role="alert">
           {error}
         </p>
       ) : null}
 
       <Button type="submit" variant="primary" size="sm" disabled={pending}>
-        <Upload className="size-4" strokeWidth={2} />
+        <Upload className="pointer-events-none size-4" strokeWidth={2} />
         {pending ? "配信中…" : "配信する"}
       </Button>
     </form>

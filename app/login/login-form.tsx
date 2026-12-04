@@ -38,7 +38,7 @@ export function LoginForm() {
       {state.error ? (
         <p
           role="alert"
-          className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2.5 text-xs font-medium text-red-400"
+          className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2.5 text-xs font-medium text-accent"
         >
           {state.error}
         </p>

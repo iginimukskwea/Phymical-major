@@ -23,7 +23,7 @@ export function DeleteNotice({ id }: { id: string }) {
         });
       }}
     >
-      <Trash2 className="size-4" strokeWidth={1.75} />
+      <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
       {pending ? "削除中…" : "削除"}
     </Button>
   );

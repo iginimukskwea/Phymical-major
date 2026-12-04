@@ -45,7 +45,7 @@ export function GradeBoard({
               setError(null);
             }}
           >
-            <Plus className="size-4" strokeWidth={2} />
+            <Plus className="pointer-events-none size-4" strokeWidth={2} />
             {open ? "閉じる" : "登録"}
           </Button>
         ) : null}
@@ -101,7 +101,7 @@ export function GradeBoard({
           <FileField label="模範解答 PDF" name="model_pdf" accept="application/pdf" />
 
           {error ? (
-            <p className="text-xs font-medium text-red-400" role="alert">
+            <p className="text-xs font-medium text-accent" role="alert">
               {error}
             </p>
           ) : null}
@@ -128,7 +128,7 @@ export function GradeBoard({
             return (
               <li
                 key={grade.id}
-                className="rounded-lg border border-line bg-surface/60 p-4"
+                className="rounded-lg border border-line bg-surface p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -175,9 +175,9 @@ export function GradeBoard({
                           await deleteGrade(grade.id);
                         });
                       }}
-                      className="ml-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-3 text-xs font-medium text-ink-faint transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-red-400 active:scale-[0.98]"
+                      className="ml-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-3 text-xs font-medium text-ink-faint transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
                     >
-                      <Trash2 className="size-3.5" strokeWidth={1.75} />
+                      <Trash2 className="pointer-events-none size-3.5" strokeWidth={1.75} />
                       削除
                     </button>
                   ) : null}
@@ -201,9 +201,9 @@ function FileLink({ path, label }: { path: string; label: string }) {
       href={publicFileUrl(path)}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-zinc-500 hover:bg-[#1d1d21] active:scale-[0.98]"
+      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2 active:scale-[0.98]"
     >
-      <Download className="size-3.5" strokeWidth={1.75} />
+      <Download className="pointer-events-none size-3.5" strokeWidth={1.75} />
       {label}
     </a>
   );
@@ -225,7 +225,7 @@ function FileField({
         type="file"
         name={name}
         accept={accept}
-        className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-zinc-600"
+        className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-gray-400"
       />
     </div>
   );

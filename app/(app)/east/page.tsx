@@ -55,10 +55,9 @@ export default async function EastPage() {
             <li key={test.id}>
               <Link
                 href={`/east/${test.id}`}
-                className="flex items-center gap-3 px-1 py-4 transition-colors hover:bg-surface/60 active:scale-[0.998]"
+                className="flex items-center gap-3 px-1 py-4 transition-colors hover:bg-surface active:scale-[0.998]"
               >
-                <FileText
-                  className="size-4 shrink-0 text-ink-faint"
+                <FileText className="pointer-events-none size-4 shrink-0 text-ink-faint"
                   strokeWidth={1.75}
                 />
                 <span className="min-w-0 flex-1">
@@ -73,7 +72,7 @@ export default async function EastPage() {
                       <>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1">
-                          <Inbox className="size-3" strokeWidth={1.75} />
+                          <Inbox className="pointer-events-none size-3" strokeWidth={1.75} />
                           {submittedCount.get(test.id) ?? 0}/{userCount} 提出
                         </span>
                       </>
@@ -85,7 +84,7 @@ export default async function EastPage() {
                 ) : (
                   <Badge tone="accent">未提出</Badge>
                 )}
-                <ChevronRight className="size-4 shrink-0 text-ink-faint" />
+                <ChevronRight className="pointer-events-none size-4 shrink-0 text-ink-faint" />
               </Link>
             </li>
           ))}

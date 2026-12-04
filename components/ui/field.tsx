@@ -1,23 +1,14 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+const fieldBase =
+  "w-full rounded-md border border-line-strong bg-white text-sm text-ink placeholder:text-ink-faint transition-colors hover:border-gray-400 focus-visible:border-gray-500 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/30 disabled:opacity-50";
+
 export function Input({
   className,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <input
-      className={cn(
-        "h-11 w-full rounded-md border border-line-strong bg-surface px-3.5 text-sm text-ink",
-        "placeholder:text-ink-faint",
-        "transition-colors hover:border-zinc-600",
-        "focus-visible:border-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/40",
-        "disabled:opacity-50",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <input className={cn(fieldBase, "h-11 px-3.5", className)} {...props} />;
 }
 
 export function Textarea({
@@ -26,13 +17,7 @@ export function Textarea({
 }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <textarea
-      className={cn(
-        "min-h-28 w-full resize-y rounded-md border border-line-strong bg-surface px-3.5 py-3 text-sm leading-relaxed text-ink",
-        "placeholder:text-ink-faint",
-        "transition-colors hover:border-zinc-600",
-        "focus-visible:border-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/40",
-        className,
-      )}
+      className={cn(fieldBase, "min-h-28 resize-y px-3.5 py-3 leading-relaxed", className)}
       {...props}
     />
   );
@@ -47,8 +32,8 @@ export function Select({
     <div className="relative">
       <select
         className={cn(
-          "h-11 w-full cursor-pointer appearance-none rounded-md border border-line-strong bg-surface pl-3.5 pr-10 text-sm text-ink",
-          "transition-colors hover:border-zinc-600 focus-visible:border-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/40",
+          fieldBase,
+          "h-11 cursor-pointer appearance-none pl-3.5 pr-10",
           className,
         )}
         {...props}
@@ -58,7 +43,7 @@ export function Select({
       <svg
         viewBox="0 0 16 16"
         aria-hidden="true"
-        className="pointer-events-none absolute right-3.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-faint"
+        className="pointer-events-none absolute right-3.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-muted"
       >
         <path
           d="M4 6.5 8 10.5 12 6.5"
@@ -103,7 +88,7 @@ export function Field({
       </div>
       {children}
       {error ? (
-        <p className="text-xs font-medium text-red-400" role="alert">
+        <p className="text-xs font-medium text-accent" role="alert">
           {error}
         </p>
       ) : null}

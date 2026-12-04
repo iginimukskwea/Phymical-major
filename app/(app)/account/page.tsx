@@ -76,7 +76,7 @@ export default async function AccountPage() {
                   <span className="block truncate text-sm text-ink">{book.title}</span>
                   <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-sm bg-line-strong">
                     <span
-                      className="block h-full rounded-sm bg-zinc-400"
+                      className="block h-full rounded-sm bg-gray-500"
                       style={{ width: `${pct}%` }}
                     />
                   </span>
@@ -91,7 +91,7 @@ export default async function AccountPage() {
       </section>
 
       {entry?.belowQuota ? (
-        <p className="rounded-md border border-accent/30 bg-accent/5 px-3 py-2.5 text-xs text-red-400">
+        <p className="rounded-md border border-accent/30 bg-accent/5 px-3 py-2.5 text-xs text-accent">
           現在の累計 {entry.total} 問はノルマ基準 {quota} 問に未達です。
         </p>
       ) : null}
@@ -99,9 +99,9 @@ export default async function AccountPage() {
       <form action="/api/logout" method="post" className="pt-1">
         <button
           type="submit"
-          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink-muted transition-colors hover:border-accent/50 hover:bg-accent/10 hover:text-red-400 active:scale-[0.98]"
+          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink-muted transition-colors hover:border-accent/50 hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
         >
-          <LogOut className="size-4" strokeWidth={1.75} />
+          <LogOut className="pointer-events-none size-4" strokeWidth={1.75} />
           ログアウト
         </button>
       </form>

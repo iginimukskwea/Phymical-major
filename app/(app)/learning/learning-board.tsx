@@ -42,7 +42,7 @@ export function LearningBoard({
               setError(null);
             }}
           >
-            <Plus className="size-4" strokeWidth={2} />
+            <Plus className="pointer-events-none size-4" strokeWidth={2} />
             {open ? "閉じる" : "追加"}
           </Button>
         ) : null}
@@ -93,19 +93,19 @@ export function LearningBoard({
                 type="file"
                 name="pdf"
                 accept="application/pdf"
-                className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-zinc-600"
+                className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-gray-400"
               />
             </div>
           )}
 
           {error ? (
-            <p className="text-xs font-medium text-red-400" role="alert">
+            <p className="text-xs font-medium text-accent" role="alert">
               {error}
             </p>
           ) : null}
 
           <Button type="submit" variant="primary" size="sm" disabled={pending}>
-            <Upload className="size-4" strokeWidth={2} />
+            <Upload className="pointer-events-none size-4" strokeWidth={2} />
             {pending ? "追加中…" : "追加する"}
           </Button>
         </form>
@@ -149,9 +149,9 @@ export function LearningBoard({
                         await deleteContent(content.id);
                       });
                     }}
-                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-red-400 active:scale-[0.98]"
+                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
                   >
-                    <Trash2 className="size-4" strokeWidth={1.75} />
+                    <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
                   </button>
                 ) : null}
               </div>
@@ -178,9 +178,9 @@ export function LearningBoard({
                   href={publicFileUrl(content.pdf_path)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-11 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface-2 px-4 text-sm font-medium text-ink transition-colors hover:border-zinc-500 active:scale-[0.98]"
+                  className="flex h-11 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface-2 px-4 text-sm font-medium text-ink transition-colors hover:border-gray-400 active:scale-[0.98]"
                 >
-                  <Download className="size-4" strokeWidth={1.75} />
+                  <Download className="pointer-events-none size-4" strokeWidth={1.75} />
                   PDF を開く
                 </a>
               )}

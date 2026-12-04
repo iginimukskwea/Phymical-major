@@ -10,8 +10,8 @@ export function Badge({
 }) {
   const tones = {
     neutral: "border-line-strong bg-surface-2 text-ink-muted",
-    accent: "border-accent/40 bg-accent/10 text-red-400",
-    amber: "border-amber-500/30 bg-amber-500/10 text-amber-400",
+    accent: "border-accent/30 bg-accent/5 text-accent",
+    amber: "border-amber-500/30 bg-amber-50 text-amber-700",
     muted: "border-transparent bg-transparent text-ink-faint",
   } as const;
 
@@ -50,7 +50,7 @@ export function Meter({
       <div
         className={cn(
           "h-full rounded-sm transition-[width] duration-500 ease-out",
-          tone === "accent" ? "bg-accent" : "bg-zinc-500",
+          tone === "accent" ? "bg-accent" : "bg-gray-500",
         )}
         style={{ width: `${pct}%` }}
       />
@@ -92,7 +92,7 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
       <p className="text-sm font-medium text-ink-muted">{title}</p>
       {description ? (
         <p className="max-w-xs text-xs leading-relaxed text-ink-faint">

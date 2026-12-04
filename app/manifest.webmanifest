@@ -4,8 +4,8 @@
   "description": "学習進捗・お知らせ・テスト配信・成績をひとつにまとめた学習管理アプリ。",
   "start_url": "/home",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "orientation": "portrait",
   "icons": [
     {

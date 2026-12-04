@@ -63,9 +63,9 @@ export function canPostNotice(
 }
 
 export const TITLE_STYLE: Record<DisplayTitle, string> = {
-  最高権限者: "border-accent/40 bg-accent/10 text-red-400",
-  部長: "border-amber-500/30 bg-amber-500/10 text-amber-400",
-  副部長: "border-zinc-500/30 bg-zinc-500/10 text-zinc-300",
+  最高権限者: "border-accent/30 bg-accent/5 text-accent",
+  部長: "border-amber-300 bg-amber-50 text-amber-700",
+  副部長: "border-gray-300 bg-gray-100 text-gray-700",
   一般: "border-line-strong bg-surface-2 text-ink-muted",
   閲覧専用: "border-line-strong bg-surface-2 text-ink-faint",
 };

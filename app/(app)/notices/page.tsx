@@ -29,7 +29,7 @@ export default async function NoticesPage() {
         </div>
         {canPost ? (
           <Link href="/notices/new" className={buttonClass("primary", "sm")}>
-            <Plus className="size-4" strokeWidth={2} />
+            <Plus className="pointer-events-none size-4" strokeWidth={2} />
             投稿
           </Link>
         ) : null}
@@ -50,7 +50,7 @@ export default async function NoticesPage() {
             <li key={notice.id}>
               <Link
                 href={`/notices/${notice.id}`}
-                className="flex flex-col gap-2 px-1 py-4 transition-colors hover:bg-surface/60 active:scale-[0.998]"
+                className="flex flex-col gap-2 px-1 py-4 transition-colors hover:bg-surface active:scale-[0.998]"
               >
                 <div className="flex items-center gap-2">
                   <Badge tone={notice.category === "重要" ? "accent" : "neutral"}>

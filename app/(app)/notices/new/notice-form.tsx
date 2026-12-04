@@ -42,7 +42,7 @@ export function NoticeForm() {
       {state.error ? (
         <p
           role="alert"
-          className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2.5 text-xs font-medium text-red-400"
+          className="rounded-md border border-accent/40 bg-accent/10 px-3 py-2.5 text-xs font-medium text-accent"
         >
           {state.error}
         </p>
@@ -60,7 +60,7 @@ export function NoticeForm() {
         </Button>
         <Link
           href="/notices"
-          className="inline-flex h-11 items-center justify-center rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-zinc-500 active:scale-[0.98]"
+          className="inline-flex h-11 items-center justify-center rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-gray-400 active:scale-[0.98]"
         >
           キャンセル
         </Link>

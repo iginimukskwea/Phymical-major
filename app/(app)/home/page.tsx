@@ -65,7 +65,7 @@ export default async function HomePage() {
           <span
             className={cn(
               "tabular text-sm font-semibold",
-              total < quota ? "text-red-500" : "text-ink-muted",
+              total < quota ? "text-accent" : "text-ink-muted",
             )}
           >
             {pct}%
@@ -75,7 +75,7 @@ export default async function HomePage() {
           <div
             className={cn(
               "h-full rounded-sm",
-              total < quota ? "bg-accent" : "bg-zinc-400",
+              total < quota ? "bg-accent" : "bg-gray-500",
             )}
             style={{ width: `${clampPercent(pct)}%` }}
           />
@@ -196,13 +196,15 @@ function MonitorLink({
   return (
     <Link
       href={href}
-      className="group -mx-4 block rounded-lg border border-transparent px-4 py-4 transition-colors hover:border-line hover:bg-surface/60 active:scale-[0.995]"
+      className="group block cursor-pointer rounded-lg border border-line bg-surface px-4 py-4 transition-colors hover:border-line-strong hover:bg-surface-2 active:scale-[0.995]"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-[13px] font-semibold tracking-tight text-ink">{label}</h2>
-        <span className="flex items-center gap-1 text-[11px] text-ink-faint transition-colors group-hover:text-ink-muted">
+        <span className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-medium text-ink-faint transition-colors group-hover:bg-white group-hover:text-ink-muted">
           {meta}
-          <ChevronRight className="size-3.5" />
+          <ChevronRight className="pointer-events-none size-3.5 transition-transform group-hover:translate-x-0.5"
+            strokeWidth={2}
+          />
         </span>
       </div>
       {children}

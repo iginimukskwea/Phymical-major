@@ -92,9 +92,9 @@ export function ExamTimer({
             alreadySubmitted
               ? "text-ink-faint"
               : expired
-                ? "text-red-500"
+                ? "text-accent"
                 : low
-                  ? "text-red-400"
+                  ? "text-accent"
                   : "text-ink",
           )}
           aria-live="polite"
@@ -107,14 +107,14 @@ export function ExamTimer({
         <div
           className={cn(
             "h-full rounded-sm transition-[width] duration-1000 ease-linear",
-            expired || low ? "bg-accent" : "bg-zinc-400",
+            expired || low ? "bg-accent" : "bg-gray-500",
           )}
           style={{ width: `${Math.max(0, ratio * 100)}%` }}
         />
       </div>
 
       {expired ? (
-        <p className="text-xs font-medium text-red-400">
+        <p className="text-xs font-medium text-accent">
           制限時間が終了しました。解答用紙を提出してください。
         </p>
       ) : null}
@@ -122,7 +122,7 @@ export function ExamTimer({
       <div className="flex gap-2">
         {alreadySubmitted ? (
           <Button variant="secondary" size="sm" onClick={reset} className="flex-1">
-            <RotateCcw className="size-4" strokeWidth={1.75} />
+            <RotateCcw className="pointer-events-none size-4" strokeWidth={1.75} />
             タイマーをリセット
           </Button>
         ) : (
@@ -151,7 +151,7 @@ export function ExamTimer({
               )}
             </Button>
             <Button variant="ghost" size="sm" onClick={reset} aria-label="タイマーをリセット">
-              <RotateCcw className="size-4" strokeWidth={1.75} />
+              <RotateCcw className="pointer-events-none size-4" strokeWidth={1.75} />
             </Button>
           </>
         )}
