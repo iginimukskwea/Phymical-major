@@ -1,0 +1,18 @@
+{
+  "name": "Phymical-major",
+  "short_name": "Phymical",
+  "description": "学習進捗・お知らせ・テスト配信・成績をひとつにまとめた学習管理アプリ。",
+  "start_url": "/home",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { CheckCircle2, Download, RefreshCw, Upload } from "lucide-react";
+import { submitAnswer } from "../actions";
+import { Button } from "@/components/ui/button";
+import { formatJst } from "@/lib/norma";
+import { publicFileUrl } from "@/lib/storage-url";
+import type { EastSubmission } from "@/lib/types";
+
+export function SubmitForm({
+  testId,
+  submission,
+  pdfUrl,
+}: {
+  testId: string;
+  submission: EastSubmission | null;
+  pdfUrl: string;
+}) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string>("");
+  const [replacing, setReplacing] = useState(false);
+  const showForm = !submission || replacing;
+
+  return (
+    <section className="space-y-3">
+      <h2 className="text-sm font-semibold">解答用紙の提出</h2>
+
+      {submission ? (
+        <div className="rounded-lg border border-line bg-surface/60 p-4">
+          <div className="flex items-center gap-2 text-xs font-medium text-ink">
+            <CheckCircle2 className="size-4 text-zinc-400" strokeWidth={1.75} />
+            提出済み
+          </div>
+          <p className="mt-1.5 truncate text-[11px] text-ink-faint">
+            {submission.file_name || "提出ファイル"}
+          </p>
+          <p className="tabular text-[11px] text-ink-faint">
+            {formatJst(submission.submitted_at, true)}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a
+              href={publicFileUrl(submission.file_path)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-zinc-500 active:scale-[0.98]"
+            >
+              <Download className="size-3.5" strokeWidth={1.75} />
+              自分の解答を開く
+            </a>
+            {showForm ? null : (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="text-xs"
+                onClick={() => setReplacing(true)}
+              >
+                <RefreshCw className="size-3.5" strokeWidth={1.75} />
+                再提出
+              </Button>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {showForm ? (
+        <form
+          action={async (formData: FormData) => {
+            setError(null);
+            startTransition(async () => {
+              try {
+                await submitAnswer(formData);
+                setFileName("");
+                setReplacing(false);
+              } catch (caught) {
+                setError(caught instanceof Error ? caught.message : "提出に失敗しました。");
+              }
+            });
+          }}
+          className="space-y-3"
+        >
+          <input type="hidden" name="test_id" value={testId} />
+
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-8 text-center transition-colors hover:border-zinc-500 hover:bg-surface-2/50">
+            <Upload className="size-5 text-ink-faint" strokeWidth={1.75} />
+            <span className="text-sm font-medium text-ink">
+              {fileName || "解答用紙を選択"}
+            </span>
+            <span className="text-[11px] text-ink-faint">PDF または画像 (JPG / PNG)</span>
+            <input
+              type="file"
+              name="file"
+              accept="application/pdf,image/*"
+              required
+              className="sr-only"
+              onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")}
+            />
+          </label>
+
+          {error ? (
+            <p className="text-xs font-medium text-red-400" role="alert">
+              {error}
+            </p>
+          ) : null}
+
+          <div className="flex gap-2">
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              className="flex-1"
+              disabled={pending}
+            >
+              {pending ? "送信中…" : submission ? "再提出する" : "提出する"}
+            </Button>
+            {replacing ? (
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => setReplacing(false)}
+                disabled={pending}
+              >
+                キャンセル
+              </Button>
+            ) : null}
+          </div>
+        </form>
+      ) : null}
+
+      {pdfUrl ? (
+        <p className="text-[11px] leading-relaxed text-ink-faint">
+          問題は上の「問題 PDF を開く」から閲覧・ダウンロードできます。
+        </p>
+      ) : null}
+    </section>
+  );
+}
