@@ -16,8 +16,7 @@ export default async function NoticeDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const user = await requireUser();
-  const notice = await getNotice(id);
+  const [user, notice] = await Promise.all([requireUser(), getNotice(id)]);
   if (!notice) notFound();
 
   const canDelete = user.role === "admin" || notice.author_id === user.id;

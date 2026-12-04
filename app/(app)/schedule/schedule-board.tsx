@@ -183,7 +183,7 @@ export function ScheduleBoard({
                             setEditing(schedule);
                             setCreating(false);
                           }}
-                          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink active:scale-[0.98]"
+                          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-surface-2 hover:text-ink"
                         >
                           <Pencil className="pointer-events-none size-4" strokeWidth={1.75} />
                         </button>
@@ -197,7 +197,7 @@ export function ScheduleBoard({
                               await deleteSchedule(schedule.id);
                             });
                           }}
-                          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
+                          className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent"
                         >
                           <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
                         </button>

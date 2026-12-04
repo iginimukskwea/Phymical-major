@@ -8,14 +8,14 @@ import { NormaTabs } from "./norma-tabs";
 export const metadata: Metadata = { title: "ノルマ管理" };
 
 export default async function NormaPage() {
-  const user = await requireUser();
-  const isGuest = user.role === "guest";
-
-  const [books, records, ranking] = await Promise.all([
+  // user に依存しないクエリは認証と並列に走らせる
+  const [user, books, ranking] = await Promise.all([
+    requireUser(),
     getNormaBooks(),
-    getNormaRecords(user.id),
-    isGuest ? Promise.resolve([]) : getRanking(),
+    getRanking(),
   ]);
+  const isGuest = user.role === "guest";
+  const records = await getNormaRecords(user.id);
 
   const entry = ranking.find((item) => item.userId === user.id) ?? null;
   const quota = normaQuota();
@@ -29,7 +29,7 @@ export default async function NormaPage() {
       myTotal={records.length}
       username={user.username}
       myTitle={titleFor(user, entry)}
-      ranking={ranking}
+      ranking={isGuest ? [] : ranking}
       nowLabel={formatJst(new Date())}
     />
   );

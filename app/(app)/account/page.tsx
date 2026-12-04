@@ -9,10 +9,9 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "アカウント詳細" };
 
 export default async function AccountPage() {
-  const user = await requireUser();
-  const [entry, books, records] = await Promise.all([
+  const [user, books] = await Promise.all([requireUser(), getNormaBooks()]);
+  const [entry, records] = await Promise.all([
     getRankingEntry(user.id),
-    getNormaBooks(),
     getNormaRecords(user.id),
   ]);
 
@@ -99,7 +98,7 @@ export default async function AccountPage() {
       <form action="/api/logout" method="post" className="pt-1">
         <button
           type="submit"
-          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink-muted transition-colors hover:border-accent/50 hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
+          className="flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink-muted transition-colors hover:border-accent/50 hover:bg-accent/10 hover:text-accent"
         >
           <LogOut className="pointer-events-none size-4" strokeWidth={1.75} />
           ログアウト

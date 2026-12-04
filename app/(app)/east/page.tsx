@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, FileText, Inbox } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { getAllSubmissions, getAllUsers, getEastTests, getSubmissionsFor } from "@/lib/queries";
+import { getAllSubmissions, getAllUsers, getEastTests } from "@/lib/queries";
 import { formatJst } from "@/lib/norma";
 import { Badge, EmptyState } from "@/components/ui/primitives";
 import { CreateTest } from "./create-test";
@@ -10,16 +10,17 @@ import { CreateTest } from "./create-test";
 export const metadata: Metadata = { title: "EAST" };
 
 export default async function EastPage() {
-  const user = await requireUser();
-  const isAdmin = user.role === "admin";
-  const [tests, mySubmissions, allSubmissions, users] = await Promise.all([
+  const [user, tests, allSubmissions, users] = await Promise.all([
+    requireUser(),
     getEastTests(),
-    getSubmissionsFor(user.id),
-    isAdmin ? getAllSubmissions() : Promise.resolve([]),
-    isAdmin ? getAllUsers() : Promise.resolve([]),
+    // 提出物とユーザー一覧は user を待たずに取得し、後で絞り込む
+    getAllSubmissions(),
+    getAllUsers(),
   ]);
+  const isAdmin = user.role === "admin";
+  const mine = allSubmissions.filter((item) => item.user_id === user.id);
 
-  const submittedIds = new Set(mySubmissions.map((item) => item.test_id));
+  const submittedIds = new Set(mine.map((item) => item.test_id));
   const submittedCount = new Map<string, number>();
   for (const submission of allSubmissions) {
     submittedCount.set(
@@ -55,7 +56,7 @@ export default async function EastPage() {
             <li key={test.id}>
               <Link
                 href={`/east/${test.id}`}
-                className="flex items-center gap-3 px-1 py-4 transition-colors hover:bg-surface active:scale-[0.998]"
+                className="flex items-center gap-3 px-1 py-4 transition-colors hover:bg-surface"
               >
                 <FileText className="pointer-events-none size-4 shrink-0 text-ink-faint"
                   strokeWidth={1.75}

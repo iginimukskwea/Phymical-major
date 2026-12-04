@@ -85,7 +85,7 @@ function TabButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-35",
+        "flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-35",
         active
           ? "bg-white text-ink shadow-sm ring-1 ring-line-strong"
           : "text-ink-muted hover:bg-white/70 hover:text-ink",
@@ -268,7 +268,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label="前の100問"
                 disabled={currentPage === 0}
                 onClick={() => jumpToRange(currentPage - 1)}
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
               >
                 <ChevronLeft className="pointer-events-none size-4" strokeWidth={2} />
               </button>
@@ -280,7 +280,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label="次の100問"
                 disabled={currentPage >= pageCount - 1}
                 onClick={() => jumpToRange(currentPage + 1)}
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
               >
                 <ChevronRight className="pointer-events-none size-4" strokeWidth={2} />
               </button>
@@ -300,7 +300,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label={`第${number}問 ${isDone ? "完了" : "未完了"}`}
                 onClick={() => run(() => toggleProblem(book.id, number))}
                 className={cn(
-                  "tabular relative flex h-9 cursor-pointer items-center justify-center rounded-md border text-[11px] font-medium transition-colors active:scale-[0.96]",
+                  "tabular relative flex h-9 cursor-pointer items-center justify-center rounded-md border text-[11px] font-medium transition-colors",
                   isDone
                     ? "border-accent/40 bg-accent/5 text-accent"
                     : "border-line-strong bg-white text-ink-muted hover:border-gray-400 hover:bg-surface-2 hover:text-ink",

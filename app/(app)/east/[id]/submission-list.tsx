@@ -44,7 +44,7 @@ export function SubmissionList({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${userNames[submission.user_id] ?? ""} の解答をダウンロード`}
-                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface-2 text-ink-muted transition-colors hover:border-gray-400 hover:text-ink active:scale-[0.98]"
+                className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface-2 text-ink-muted transition-colors hover:border-gray-400 hover:text-ink"
               >
                 <Download className="pointer-events-none size-4" strokeWidth={1.75} />
               </a>

@@ -50,7 +50,7 @@ export default async function NoticesPage() {
             <li key={notice.id}>
               <Link
                 href={`/notices/${notice.id}`}
-                className="flex flex-col gap-2 px-1 py-4 transition-colors hover:bg-surface active:scale-[0.998]"
+                className="flex flex-col gap-2 px-1 py-4 transition-colors hover:bg-surface"
               >
                 <div className="flex items-center gap-2">
                   <Badge tone={notice.category === "重要" ? "accent" : "neutral"}>

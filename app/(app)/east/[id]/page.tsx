@@ -21,37 +21,28 @@ export default async function EastTestPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const user = await requireUser();
-  const isAdmin = user.role === "admin";
 
-  const { data: test } = await db()
-    .from("east_tests")
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-
-  if (!test) notFound();
-  const typedTest = test as EastTest;
-
-  const [{ data: mine }, allSubmissions, users] = await Promise.all([
+  // 認証・テスト・提出物・ユーザーをすべて並列に取得する
+  const [user, testResult, submissionsResult, users] = await Promise.all([
+    requireUser(),
+    db().from("east_tests").select("*").eq("id", id).maybeSingle(),
     db()
       .from("east_submissions")
       .select("*")
       .eq("test_id", id)
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    isAdmin
-      ? db()
-          .from("east_submissions")
-          .select("*")
-          .eq("test_id", id)
-          .order("submitted_at", { ascending: false })
-          .then((result) => (result.data ?? []) as EastSubmission[])
-      : Promise.resolve([] as EastSubmission[]),
-    isAdmin ? getAllUsers() : Promise.resolve([]),
+      .order("submitted_at", { ascending: false }),
+    getAllUsers(),
   ]);
 
-  const mySubmission = (mine as EastSubmission | null) ?? null;
+  const test = testResult.data;
+  if (!test) notFound();
+  const typedTest = test as EastTest;
+
+  const isAdmin = user.role === "admin";
+  const allSubmissions = (submissionsResult.data ?? []) as EastSubmission[];
+  const mine = allSubmissions.find((item) => item.user_id === user.id) ?? null;
+
+  const mySubmission = mine;
   const generalUsers = users.filter((item) => item.role === "general");
   const pdfUrl = publicFileUrl(typedTest.pdf_path);
 
@@ -90,7 +81,7 @@ export default async function EastTestPage({
           href={pdfUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2 active:scale-[0.98]"
+          className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2"
         >
           <ExternalLink className="size-4" strokeWidth={1.75} />
           問題 PDF を開く

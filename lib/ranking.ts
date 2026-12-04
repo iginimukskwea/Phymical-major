@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "./supabase";
 import { normaQuota } from "./norma";
 import type { DisplayTitle } from "./auth";
@@ -9,8 +10,11 @@ type TotalRow = { user_id: string; username: string; role: UserRole; total_compl
 /**
  * ランキング対象 = Mr.F + 一般ユーザー10名 (計11名)。ZZ(guest) は除外。
  * 累計完了問題数は norma_totals ビューで集計する（1000行上限の影響を受けない）。
+ *
+ * cache() により、同じリクエスト内で layout と page が呼んでも
+ * Supabase へのリクエストは 1 回だけになる。
  */
-export async function getRanking(): Promise<RankingEntry[]> {
+export const getRanking = cache(async (): Promise<RankingEntry[]> => {
   const { data, error } = await db()
     .from("norma_totals")
     .select("user_id, username, role, total_completed")
@@ -37,7 +41,7 @@ export async function getRanking(): Promise<RankingEntry[]> {
         belowQuota: entry.total < quota,
       };
     });
-}
+});
 
 export async function getRankingEntry(userId: string): Promise<RankingEntry | null> {
   const ranking = await getRanking();

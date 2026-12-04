@@ -15,6 +15,11 @@ export function NoticeForm() {
   const [state, action, pending] = useActionState(postNotice, initial);
   const router = useRouter();
 
+  // 送信後の遷移先をあらかじめ温めておく (遷移時の待ちをなくす)
+  useEffect(() => {
+    router.prefetch("/notices");
+  }, [router]);
+
   useEffect(() => {
     if (state.done) router.push("/notices");
   }, [state.done, router]);
@@ -60,7 +65,8 @@ export function NoticeForm() {
         </Button>
         <Link
           href="/notices"
-          className="inline-flex h-11 items-center justify-center rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-gray-400 active:scale-[0.98]"
+          prefetch={true}
+          className="inline-flex h-11 items-center justify-center rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-gray-400"
         >
           キャンセル
         </Link>

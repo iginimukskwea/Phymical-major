@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { Trash2 } from "lucide-react";
 import { deleteNotice } from "../actions";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,11 @@ import { Button } from "@/components/ui/button";
 export function DeleteNotice({ id }: { id: string }) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+
+  // 削除後の遷移先をあらかじめ温めておく
+  useEffect(() => {
+    router.prefetch("/notices");
+  }, [router]);
 
   return (
     <Button

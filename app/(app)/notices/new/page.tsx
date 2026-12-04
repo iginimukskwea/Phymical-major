@@ -3,14 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { canPostNotice, getRankingEntry } from "@/lib/ranking";
+import { canPostNotice, getRanking } from "@/lib/ranking";
 import { NoticeForm } from "./notice-form";
 
 export const metadata: Metadata = { title: "お知らせを投稿" };
 
 export default async function NewNoticePage() {
-  const user = await requireUser();
-  const entry = await getRankingEntry(user.id);
+  // 認証とランキングを並列に取得する (認証待ちで直列化させない)
+  const [user, ranking] = await Promise.all([requireUser(), getRanking()]);
+  const entry = ranking.find((item) => item.userId === user.id) ?? null;
   if (!canPostNotice(user, entry)) redirect("/notices");
 
   return (

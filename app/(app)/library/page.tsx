@@ -6,8 +6,8 @@ import { LibraryBoard } from "./library-board";
 export const metadata: Metadata = { title: "ライブラリー" };
 
 export default async function LibraryPage() {
-  const user = await requireUser();
-  const [folders, files] = await Promise.all([
+  const [user, folders, files] = await Promise.all([
+    requireUser(),
     getLibraryFolders(),
     getLibraryFiles(),
   ]);

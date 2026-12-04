@@ -175,7 +175,7 @@ export function GradeBoard({
                           await deleteGrade(grade.id);
                         });
                       }}
-                      className="ml-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-3 text-xs font-medium text-ink-faint transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
+                      className="ml-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-3 text-xs font-medium text-ink-faint transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
                     >
                       <Trash2 className="pointer-events-none size-3.5" strokeWidth={1.75} />
                       削除
@@ -201,7 +201,7 @@ function FileLink({ path, label }: { path: string; label: string }) {
       href={publicFileUrl(path)}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2 active:scale-[0.98]"
+      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2"
     >
       <Download className="pointer-events-none size-3.5" strokeWidth={1.75} />
       {label}

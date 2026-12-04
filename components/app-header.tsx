@@ -78,13 +78,14 @@ export function AppHeader({
             onClick={() => setOpen(true)}
             aria-label="メニューを開く"
             aria-expanded={open}
-            className="relative z-10 -ml-1 inline-flex size-11 cursor-pointer touch-manipulation items-center justify-center rounded-md border border-transparent text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink active:scale-[0.98]"
+            className="relative z-10 -ml-1 inline-flex size-11 cursor-pointer touch-manipulation items-center justify-center rounded-md border border-transparent text-ink-muted transition-colors hover:border-line-strong hover:bg-surface-2 hover:text-ink"
           >
             <Menu className="pointer-events-none size-5" strokeWidth={1.75} />
           </button>
 
           <Link
             href="/home"
+            prefetch={true}
             aria-label="ホームへ"
             className="flex items-center gap-2 rounded-md px-1 py-1 transition-opacity hover:opacity-70"
           >
@@ -94,7 +95,8 @@ export function AppHeader({
 
           <Link
             href="/account"
-            className="flex max-w-[42%] items-center gap-1.5 rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs shadow-sm transition-colors hover:border-gray-400 hover:bg-surface-2 active:scale-[0.98]"
+            prefetch={true}
+            className="flex max-w-[42%] items-center gap-1.5 rounded-md border border-line-strong bg-white px-2 py-1.5 text-xs shadow-sm transition-colors hover:border-gray-400 hover:bg-surface-2"
           >
             <span className="truncate font-medium text-ink">{username}</span>
             <span
@@ -143,7 +145,7 @@ export function AppHeader({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="閉じる"
-                className="inline-flex size-10 cursor-pointer touch-manipulation items-center justify-center rounded-md border border-line-strong bg-white text-ink-muted shadow-sm transition-colors hover:border-gray-400 hover:bg-surface-2 hover:text-ink active:scale-[0.98]"
+                className="inline-flex size-10 cursor-pointer touch-manipulation items-center justify-center rounded-md border border-line-strong bg-white text-ink-muted shadow-sm transition-colors hover:border-gray-400 hover:bg-surface-2 hover:text-ink"
               >
                 <X className="pointer-events-none size-4" strokeWidth={2} />
               </button>
@@ -196,7 +198,7 @@ export function AppHeader({
               <form action="/api/logout" method="post">
                 <button
                   type="submit"
-                  className="flex h-11 w-full cursor-pointer touch-manipulation items-center gap-3 rounded-md border border-line-strong bg-white px-3 text-sm font-medium text-ink-muted shadow-sm transition-colors hover:border-accent/50 hover:bg-accent/5 hover:text-accent active:scale-[0.98]"
+                  className="flex h-11 w-full cursor-pointer touch-manipulation items-center gap-3 rounded-md border border-line-strong bg-white px-3 text-sm font-medium text-ink-muted shadow-sm transition-colors hover:border-accent/50 hover:bg-accent/5 hover:text-accent"
                 >
                   <LogOut className="pointer-events-none size-4" strokeWidth={1.75} />
                   ログアウト
@@ -229,11 +231,12 @@ function DrawerItem({
     <li>
       <Link
         href={href}
+        prefetch={true}
         onClick={onSelect}
         aria-label={label}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex h-11 cursor-pointer touch-manipulation items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors active:scale-[0.99]",
+          "flex h-11 cursor-pointer touch-manipulation items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors",
           active
             ? "bg-surface-2 text-ink"
             : "text-ink-muted hover:bg-surface-2 hover:text-ink",

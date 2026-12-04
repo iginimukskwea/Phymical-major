@@ -44,7 +44,7 @@ export function SubmitForm({
               href={publicFileUrl(submission.file_path)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400 active:scale-[0.98]"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400"
             >
               <Download className="pointer-events-none size-3.5" strokeWidth={1.75} />
               自分の解答を開く

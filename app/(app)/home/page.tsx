@@ -14,21 +14,26 @@ import { Badge } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 
 export default async function HomePage() {
-  const user = await requireUser();
-  const [entry, quota, notices, schedules, grades, books, records] = await Promise.all([
-    getRankingEntry(user.id),
+  // ユーザーに依存しないクエリは認証と並列に走らせる
+  const [user, quota, notices, schedules, books] = await Promise.all([
+    requireUser(),
     Promise.resolve(normaQuota()),
     getNotices(3),
     getUpcomingSchedules(3),
-    getRecentGrades(user.id, user.role === "admin", 3),
     getNormaBooks(),
+  ]);
+
+  const isAdmin = user.role === "admin";
+  const isGuest = user.role === "guest";
+  const [entry, grades, records] = await Promise.all([
+    isGuest ? Promise.resolve(null) : getRankingEntry(user.id),
+    getRecentGrades(user.id, isAdmin, 3),
     getNormaRecords(user.id),
   ]);
 
   const total = records.length;
   const pct = normaProgress(total, quota);
   const title = titleFor(user, entry);
-  const isGuest = user.role === "guest";
 
   return (
     <div className="space-y-7">
@@ -196,7 +201,8 @@ function MonitorLink({
   return (
     <Link
       href={href}
-      className="group block cursor-pointer rounded-lg border border-line bg-surface px-4 py-4 transition-colors hover:border-line-strong hover:bg-surface-2 active:scale-[0.995]"
+      prefetch={true}
+      className="group block cursor-pointer rounded-lg border border-line bg-surface px-4 py-4 transition-colors hover:border-line-strong hover:bg-surface-2"
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-[13px] font-semibold tracking-tight text-ink">{label}</h2>

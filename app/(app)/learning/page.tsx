@@ -7,8 +7,7 @@ import { LearningBoard } from "./learning-board";
 export const metadata: Metadata = { title: "学習コンテンツ" };
 
 export default async function LearningPage() {
-  const user = await requireUser();
-  const contents = await getLearningContents();
+  const [user, contents] = await Promise.all([requireUser(), getLearningContents()]);
 
   return (
     <LearningBoard

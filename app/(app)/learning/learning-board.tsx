@@ -149,7 +149,7 @@ export function LearningBoard({
                         await deleteContent(content.id);
                       });
                     }}
-                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
+                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent"
                   >
                     <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
                   </button>
@@ -178,7 +178,7 @@ export function LearningBoard({
                   href={publicFileUrl(content.pdf_path)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-11 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface-2 px-4 text-sm font-medium text-ink transition-colors hover:border-gray-400 active:scale-[0.98]"
+                  className="flex h-11 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface-2 px-4 text-sm font-medium text-ink transition-colors hover:border-gray-400"
                 >
                   <Download className="pointer-events-none size-4" strokeWidth={1.75} />
                   PDF を開く

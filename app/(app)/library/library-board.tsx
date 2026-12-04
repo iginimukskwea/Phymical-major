@@ -190,7 +190,7 @@ export function LibraryBoard({
                   onClick={() => setSelected(folder.id)}
                   aria-pressed={active}
                   className={cn(
-                    "flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors active:scale-[0.98]",
+                    "flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors",
                     active
                       ? "border-line-strong bg-surface-2 text-ink"
                       : "border-line bg-transparent text-ink-muted hover:border-line-strong hover:text-ink",
@@ -249,7 +249,7 @@ export function LibraryBoard({
                             }
                           });
                         }}
-                        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent active:scale-[0.98]"
+                        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent"
                       >
                         <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
                       </button>

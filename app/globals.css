@@ -51,6 +51,9 @@
     /* ダークモード固定を防ぐ: 常にライトのネイティブ UI を使う */
     color-scheme: light;
     background-color: #ffffff;
+    /* モバイルブラウザの 300ms タップ遅延とダブルタップズームを防ぐ */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -60,6 +63,39 @@
     font-feature-settings: "palt" 1;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    touch-action: manipulation;
+  }
+
+  /* 押下した瞬間に視覚フィードバックを返す (タップ遅延の体感を消す) */
+  button,
+  a,
+  [role="button"],
+  [role="tab"],
+  label:has(> input[type="file"]),
+  select,
+  summary {
+    transition:
+      transform 75ms ease-out,
+      opacity 75ms ease-out,
+      background-color 120ms ease-out,
+      border-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+
+  button:active,
+  a:active,
+  [role="button"]:active,
+  [role="tab"]:active,
+  label:has(> input[type="file"]):active,
+  select:active {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+
+  button:disabled:active,
+  button[aria-disabled="true"]:active {
+    transform: none;
+    opacity: 1;
   }
 
   ::selection {
