@@ -5,19 +5,19 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const base =
-  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg font-bold transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
 
 const variants: Record<Variant, string> = {
-  /* 塗りつぶし: 白背景でもはっきり目立つ主アクション */
+  /* 塗りつぶし: ポータルの主アクション (ブランドブルー) */
   primary:
-    "border border-accent bg-accent text-white shadow-sm hover:border-accent-hover hover:bg-accent-hover",
-  /* 枠線 + 薄グレー塗り: 背景と同化しない */
+    "border border-blue-600 bg-blue-600 text-white shadow-sm hover:border-blue-700 hover:bg-blue-700",
+  /* 枠線 + 白塗り: 背景と同化しない */
   secondary:
-    "border border-line-strong bg-white text-ink shadow-sm hover:border-gray-400 hover:bg-surface-2",
+    "border border-gray-300 bg-white text-gray-700 shadow-sm hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700",
   ghost:
-    "border border-transparent text-ink-muted hover:bg-surface-2 hover:text-ink",
+    "border border-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-900",
   danger:
-    "border border-accent/40 bg-accent/5 text-accent hover:border-accent/60 hover:bg-accent/10",
+    "border border-red-300 bg-white text-red-600 shadow-sm hover:border-red-500 hover:bg-red-50",
 };
 
 const sizes: Record<Size, string> = {

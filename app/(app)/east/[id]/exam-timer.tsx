@@ -80,9 +80,9 @@ export function ExamTimer({
   const display = alreadySubmitted ? "提出済" : `${minutes}:${String(seconds).padStart(2, "0")}`;
 
   return (
-    <div className="space-y-3 rounded-lg border border-line-strong bg-surface p-4">
+    <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-4 shadow-md">
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-xs font-medium text-ink-muted">
+        <span className="flex items-center gap-2 text-xs font-medium text-gray-600">
           <Timer className="size-4" strokeWidth={1.75} />
           制限時間 {durationMinutes} 分
         </span>
@@ -90,12 +90,12 @@ export function ExamTimer({
           className={cn(
             "tabular text-2xl font-semibold tracking-tight",
             alreadySubmitted
-              ? "text-ink-faint"
+              ? "text-gray-500"
               : expired
                 ? "text-accent"
                 : low
                   ? "text-accent"
-                  : "text-ink",
+                  : "text-gray-900",
           )}
           aria-live="polite"
         >

@@ -28,15 +28,15 @@ export function SubmitForm({
       <h2 className="text-sm font-semibold">解答用紙の提出</h2>
 
       {submission ? (
-        <div className="rounded-lg border border-line bg-surface p-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-ink">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-md">
+          <div className="flex items-center gap-2 text-xs font-medium text-gray-900">
             <CheckCircle2 className="size-4 text-gray-500" strokeWidth={1.75} />
             提出済み
           </div>
-          <p className="mt-1.5 truncate text-[11px] text-ink-faint">
+          <p className="mt-1.5 truncate text-[11px] text-gray-500">
             {submission.file_name || "提出ファイル"}
           </p>
-          <p className="tabular text-[11px] text-ink-faint">
+          <p className="tabular text-[11px] text-gray-500">
             {formatJst(submission.submitted_at, true)}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -44,7 +44,7 @@ export function SubmitForm({
               href={publicFileUrl(submission.file_path)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 text-xs font-medium text-gray-900 transition-colors hover:border-blue-500"
             >
               <Download className="pointer-events-none size-3.5" strokeWidth={1.75} />
               自分の解答を開く
@@ -82,12 +82,12 @@ export function SubmitForm({
         >
           <input type="hidden" name="test_id" value={testId} />
 
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-8 text-center transition-colors hover:border-gray-400 hover:bg-surface-2">
-            <Upload className="pointer-events-none size-5 text-ink-faint" strokeWidth={1.75} />
-            <span className="text-sm font-medium text-ink">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-8 text-center transition-colors hover:border-blue-500 hover:bg-surface-2">
+            <Upload className="pointer-events-none size-5 text-gray-500" strokeWidth={1.75} />
+            <span className="text-sm font-medium text-gray-900">
               {fileName || "解答用紙を選択"}
             </span>
-            <span className="text-[11px] text-ink-faint">PDF または画像 (JPG / PNG)</span>
+            <span className="text-[11px] text-gray-500">PDF または画像 (JPG / PNG)</span>
             <input
               type="file"
               name="file"
@@ -129,7 +129,7 @@ export function SubmitForm({
       ) : null}
 
       {pdfUrl ? (
-        <p className="text-[11px] leading-relaxed text-ink-faint">
+        <p className="text-[11px] leading-relaxed text-gray-500">
           問題は上の「問題 PDF を開く」から閲覧・ダウンロードできます。
         </p>
       ) : null}

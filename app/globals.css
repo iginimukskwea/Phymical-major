@@ -14,6 +14,13 @@
   --color-accent: #dc2626;
   --color-accent-hover: #b91c1c;
 
+  /* ポータル UI 用のブランドブルー */
+  --color-brand: #1e40af;
+  --color-brand-dark: #1e3a8a;
+  --color-brand-link: #2563eb;
+  --color-brand-soft: #eff6ff;
+  --color-brand-ink: #1e3a8a;
+
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
     "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic",
     "Noto Sans JP", Meiryo, sans-serif;

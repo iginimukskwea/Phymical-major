@@ -5,13 +5,14 @@ import {
   Download,
   FolderOpen,
   FolderPlus,
+  Library,
   Trash2,
   Upload,
 } from "lucide-react";
 import { createFolder, deleteLibraryFile, uploadLibraryFile } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { EmptyState } from "@/components/ui/primitives";
+import { PageTitle, Panel, Pill } from "@/components/ui/panel";
 import { formatJst } from "@/lib/norma";
 import { publicFileUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
@@ -60,34 +61,39 @@ export function LibraryBoard({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">ライブラリー</h1>
-          <p className="mt-0.5 text-xs text-ink-faint">
-            参考書ごとに PDF を共有できる資料室です。
-          </p>
-        </div>
-        {!readOnly ? (
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" className="px-3" onClick={() => open("folder")}>
-              <FolderPlus className="size-4" strokeWidth={1.75} />
-              フォルダ
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => open("upload")}
-              disabled={folders.length === 0}
-            >
-              <Upload className="pointer-events-none size-4" strokeWidth={2} />
-              投稿
-            </Button>
-          </div>
-        ) : null}
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        icon={Library}
+        title="ライブラリー"
+        subtitle="参考書ごとに PDF を共有できる資料室です。"
+        action={
+          !readOnly ? (
+            <div className="flex gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="px-3"
+                onClick={() => open("folder")}
+              >
+                <FolderPlus className="pointer-events-none size-4" strokeWidth={2.5} />
+                フォルダ
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => open("upload")}
+                disabled={folders.length === 0}
+              >
+                <Upload className="pointer-events-none size-4" strokeWidth={2.5} />
+                投稿
+              </Button>
+            </div>
+          ) : null
+        }
+      />
 
       {!readOnly && mode === "folder" ? (
+        <Panel>
         <form
           action={async (formData: FormData) => {
             setError(null);
@@ -100,7 +106,7 @@ export function LibraryBoard({
               }
             });
           }}
-          className="space-y-3 rounded-lg border border-line-strong bg-surface p-4"
+          className="space-y-3 px-4 py-4"
         >
           <Field label="新しい参考書フォルダ名">
             <Input name="name" required maxLength={80} placeholder="例: 重要問題集 物理" />
@@ -114,9 +120,11 @@ export function LibraryBoard({
             {pending ? "作成中…" : "作成"}
           </Button>
         </form>
+        </Panel>
       ) : null}
 
       {!readOnly && mode === "upload" ? (
+        <Panel>
         <form
           action={async (formData: FormData) => {
             setError(null);
@@ -130,7 +138,7 @@ export function LibraryBoard({
               }
             });
           }}
-          className="space-y-3 rounded-lg border border-line-strong bg-surface p-4"
+          className="space-y-3 px-4 py-4"
         >
           <Field label="参考書フォルダ">
             <Select name="folder_id" defaultValue={activeId}>
@@ -142,9 +150,9 @@ export function LibraryBoard({
             </Select>
           </Field>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-4 py-7 text-center transition-colors hover:border-gray-400 hover:bg-surface-2">
-            <Upload className="pointer-events-none size-5 text-ink-faint" strokeWidth={1.75} />
-            <span className="text-sm font-medium text-ink">
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-blue-300 bg-blue-50 px-4 py-7 text-center transition-colors hover:border-blue-500 hover:bg-blue-100">
+            <Upload className="pointer-events-none size-5 text-blue-600" strokeWidth={2.2} />
+            <span className="text-sm font-bold text-blue-700">
               {fileName || "PDF を選択"}
             </span>
             <input
@@ -167,19 +175,19 @@ export function LibraryBoard({
             {pending ? "投稿中…" : "投稿する"}
           </Button>
         </form>
+        </Panel>
       ) : null}
 
       {folders.length === 0 ? (
-        <EmptyState
-          title="参考書フォルダがありません"
-          description={
-            readOnly
+        <Panel>
+          <p className="px-4 py-8 text-center text-sm text-gray-400">
+            {readOnly
               ? "フォルダが作成されると資料が表示されます。"
-              : "まず「フォルダ」から参考書カテゴリを作成してください。"
-          }
-        />
+              : "まず「フォルダ」から参考書カテゴリを作成してください。"}
+          </p>
+        </Panel>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3">
           <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
             {folders.map((folder) => {
               const active = folder.id === activeId;
@@ -190,15 +198,26 @@ export function LibraryBoard({
                   onClick={() => setSelected(folder.id)}
                   aria-pressed={active}
                   className={cn(
-                    "flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors",
+                    "flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-xs font-bold shadow-sm transition-colors",
                     active
-                      ? "border-line-strong bg-surface-2 text-ink"
-                      : "border-line bg-transparent text-ink-muted hover:border-line-strong hover:text-ink",
+                      ? "bg-blue-600 text-white"
+                      : "border border-gray-300 bg-white text-gray-600 hover:border-blue-500 hover:text-blue-700",
                   )}
                 >
-                  <FolderOpen className="size-3.5" strokeWidth={1.75} />
+                  <FolderOpen
+                    className={cn(
+                      "pointer-events-none size-3.5",
+                      active ? "text-white" : "text-blue-600",
+                    )}
+                    strokeWidth={2.2}
+                  />
                   {folder.name}
-                  <span className="tabular text-[10px] text-ink-faint">
+                  <span
+                    className={cn(
+                      "tabular inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold",
+                      active ? "bg-white/25 text-white" : "bg-gray-100 text-gray-600",
+                    )}
+                  >
                     {countByFolder.get(folder.id) ?? 0}
                   </span>
                 </button>
@@ -206,59 +225,71 @@ export function LibraryBoard({
             })}
           </div>
 
-          {visibleFiles.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-line px-4 py-8 text-center text-xs text-ink-faint">
-              このフォルダにはまだ PDF がありません。
-            </p>
-          ) : (
-            <ul className="divide-y divide-line border-y border-line">
-              {visibleFiles.map((file) => {
-                const canDelete = !readOnly && (isAdmin || file.uploaded_by === userId);
-                return (
-                  <li key={file.id} className="flex items-center gap-3 px-1 py-3">
-                    <a
-                      href={publicFileUrl(file.file_path)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80"
-                    >
-                      <Download className="pointer-events-none size-4 shrink-0 text-ink-faint" strokeWidth={1.75} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-ink">
-                          {file.file_name}
-                        </span>
-                        <span className="tabular block text-[11px] text-ink-faint">
-                          {file.uploader_name} · {formatJst(file.created_at)}
-                        </span>
-                      </span>
-                    </a>
-                    {canDelete ? (
-                      <button
-                        type="button"
-                        aria-label="削除"
-                        disabled={pending}
-                        onClick={() => {
-                          if (!confirm(`「${file.file_name}」を削除しますか？`)) return;
-                          startTransition(async () => {
-                            try {
-                              await deleteLibraryFile(file.id);
-                            } catch (caught) {
-                              setError(
-                                caught instanceof Error ? caught.message : "削除に失敗しました。",
-                              );
-                            }
-                          });
-                        }}
-                        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent"
+          <Panel>
+            {visibleFiles.length === 0 ? (
+              <p className="px-4 py-8 text-center text-sm text-gray-400">
+                このフォルダにはまだ PDF がありません。
+              </p>
+            ) : (
+              <ul className="divide-y divide-gray-200">
+                {visibleFiles.map((file) => {
+                  const canDelete = !readOnly && (isAdmin || file.uploaded_by === userId);
+                  return (
+                    <li key={file.id} className="flex items-center gap-3 px-4 py-3">
+                      <a
+                        href={publicFileUrl(file.file_path)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-70"
                       >
-                        <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
-                      </button>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-50">
+                          <Download
+                            className="pointer-events-none size-4 text-blue-600"
+                            strokeWidth={2.2}
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-bold text-gray-900">
+                            {file.file_name}
+                          </span>
+                          <span className="tabular block text-[11px] font-medium text-gray-400">
+                            {file.uploader_name} · {formatJst(file.created_at)}
+                          </span>
+                        </span>
+                      </a>
+                      {canDelete ? (
+                        <button
+                          type="button"
+                          aria-label="削除"
+                          disabled={pending}
+                          onClick={() => {
+                            if (!confirm(`「${file.file_name}」を削除しますか？`)) return;
+                            startTransition(async () => {
+                              try {
+                                await deleteLibraryFile(file.id);
+                              } catch (caught) {
+                                setError(
+                                  caught instanceof Error
+                                    ? caught.message
+                                    : "削除に失敗しました。",
+                                );
+                              }
+                            });
+                          }}
+                          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                        >
+                          <Trash2
+                            className="pointer-events-none size-4"
+                            strokeWidth={2}
+                          />
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
         </div>
       )}
     </div>

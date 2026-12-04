@@ -9,16 +9,16 @@ export function Badge({
   tone?: "neutral" | "accent" | "amber" | "muted";
 }) {
   const tones = {
-    neutral: "border-line-strong bg-surface-2 text-ink-muted",
-    accent: "border-accent/30 bg-accent/5 text-accent",
-    amber: "border-amber-500/30 bg-amber-50 text-amber-700",
-    muted: "border-transparent bg-transparent text-ink-faint",
+    neutral: "border-gray-300 bg-gray-100 text-gray-600",
+    accent: "border-red-300 bg-red-50 text-red-600",
+    amber: "border-amber-300 bg-amber-50 text-amber-700",
+    muted: "border-transparent bg-transparent text-gray-400",
   } as const;
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-tight",
+        "inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold leading-tight",
         tones[tone],
         className,
       )}
@@ -41,7 +41,7 @@ export function Meter({
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div
-      className={cn("h-1.5 w-full overflow-hidden rounded-sm bg-line-strong", className)}
+      className={cn("h-1.5 w-full overflow-hidden rounded-full bg-gray-200", className)}
       role="progressbar"
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
@@ -49,8 +49,8 @@ export function Meter({
     >
       <div
         className={cn(
-          "h-full rounded-sm transition-[width] duration-500 ease-out",
-          tone === "accent" ? "bg-accent" : "bg-gray-500",
+          "h-full rounded-full transition-[width] duration-500 ease-out",
+          tone === "accent" ? "bg-blue-600" : "bg-gray-500",
         )}
         style={{ width: `${pct}%` }}
       />
@@ -70,11 +70,11 @@ export function SectionHeading({
   return (
     <div className="flex items-end justify-between gap-4">
       <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold tracking-tight text-ink">
+        <h2 className="text-[15px] font-bold tracking-tight text-gray-900">
           {title}
         </h2>
         {description ? (
-          <p className="mt-0.5 text-xs text-ink-faint">{description}</p>
+          <p className="mt-0.5 text-xs font-medium text-gray-500">{description}</p>
         ) : null}
       </div>
       {action}
@@ -92,10 +92,10 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
-      <p className="text-sm font-medium text-ink-muted">{title}</p>
+    <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center shadow-sm">
+      <p className="text-sm font-bold text-gray-700">{title}</p>
       {description ? (
-        <p className="max-w-xs text-xs leading-relaxed text-ink-faint">
+        <p className="max-w-xs text-xs leading-relaxed text-gray-500">
           {description}
         </p>
       ) : null}

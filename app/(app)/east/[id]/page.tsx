@@ -7,7 +7,7 @@ import { db } from "@/lib/supabase";
 import { publicFileUrl } from "@/lib/storage-url";
 import { getAllUsers } from "@/lib/queries";
 import { formatJst } from "@/lib/norma";
-import { Badge } from "@/components/ui/primitives";
+import { Panel, Pill } from "@/components/ui/panel";
 import type { EastTest, EastSubmission } from "@/lib/types";
 import { ExamTimer } from "./exam-timer";
 import { SubmitForm } from "./submit-form";
@@ -47,46 +47,52 @@ export default async function EastTestPage({
   const pdfUrl = publicFileUrl(typedTest.pdf_path);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Link
-          href="/east"
-          className="-ml-1 mb-3 inline-flex h-10 items-center gap-1.5 rounded-md px-1 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
-        >
-          <ArrowLeft className="size-4" />
-          EAST
-        </Link>
+    <div className="space-y-4">
+      <Link
+        href="/east"
+        prefetch={true}
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/15 px-3 text-xs font-bold text-white ring-1 ring-white/25 transition-colors hover:bg-white/25"
+      >
+        <ArrowLeft className="pointer-events-none size-4" strokeWidth={2.5} />
+        EAST
+      </Link>
 
-        <div className="flex items-start justify-between gap-3">
+      <Panel>
+        <div className="flex items-start justify-between gap-3 px-4 py-4">
           <div className="min-w-0">
-            <h1 className="text-lg font-semibold leading-snug tracking-tight">
+            <h1 className="text-lg font-bold leading-snug tracking-tight text-gray-900">
               {typedTest.title}
             </h1>
-            <p className="tabular mt-1 text-[11px] text-ink-faint">
-              {typedTest.duration_minutes}分 · 配信 {formatJst(typedTest.published_at, true)}
+            <p className="tabular mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-gray-500">
+              <span className="rounded bg-gray-100 px-1.5 py-0.5">
+                {typedTest.duration_minutes}分
+              </span>
+              <span>配信 {formatJst(typedTest.published_at, true)}</span>
             </p>
           </div>
           {!isAdmin && user.role === "general" ? (
             mySubmission ? (
-              <Badge tone="neutral">提出済</Badge>
+              <Pill tone="green">提出済</Pill>
             ) : (
-              <Badge tone="accent">未提出</Badge>
+              <Pill tone="red">未提出</Pill>
             )
           ) : null}
         </div>
-      </div>
 
-      {pdfUrl ? (
-        <a
-          href={pdfUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-line-strong bg-surface-2 px-5 text-sm font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2"
-        >
-          <ExternalLink className="size-4" strokeWidth={1.75} />
-          問題 PDF を開く
-        </a>
-      ) : null}
+        {pdfUrl ? (
+          <div className="border-t border-gray-200 p-3">
+            <a
+              href={pdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
+            >
+              <ExternalLink className="pointer-events-none size-4" strokeWidth={2.5} />
+              問題 PDF を開く
+            </a>
+          </div>
+        ) : null}
+      </Panel>
 
       {!isAdmin && user.role === "general" ? (
         <ExamTimer
@@ -105,7 +111,7 @@ export default async function EastTestPage({
       ) : null}
 
       {user.role === "guest" ? (
-        <p className="rounded-md border border-line bg-surface px-3 py-2.5 text-xs text-ink-faint">
+        <p className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-500">
           閲覧専用アカウントのため、提出はできません。問題 PDF の閲覧のみ可能です。
         </p>
       ) : null}
@@ -114,7 +120,7 @@ export default async function EastTestPage({
         <section className="space-y-3">
           <div className="flex items-end justify-between gap-3">
             <h2 className="text-sm font-semibold">回収した解答用紙</h2>
-            <span className="tabular text-[11px] text-ink-faint">
+            <span className="tabular text-[11px] text-gray-500">
               {allSubmissions.length}/{generalUsers.length} 名
             </span>
           </div>

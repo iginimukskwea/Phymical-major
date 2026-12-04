@@ -33,14 +33,14 @@ export function CreateTest() {
           }
         });
       }}
-      className="space-y-4 rounded-lg border border-line-strong bg-surface p-4"
+      className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-md"
     >
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold">テストを配信</p>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="cursor-pointer text-xs font-medium text-ink-faint transition-colors hover:text-ink"
+          className="cursor-pointer text-xs font-medium text-gray-500 transition-colors hover:text-gray-900"
         >
           閉じる
         </button>
@@ -62,13 +62,13 @@ export function CreateTest() {
       </Field>
 
       <div className="space-y-1.5">
-        <span className="block text-xs font-medium text-ink-muted">問題 PDF</span>
+        <span className="block text-xs font-medium text-gray-600">問題 PDF</span>
         <input
           type="file"
           name="pdf"
           accept="application/pdf"
           required
-          className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-gray-400"
+          className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-gray-600 transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-gray-900 hover:border-blue-500"
         />
       </div>
 

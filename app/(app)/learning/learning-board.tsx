@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Download, Plus, Trash2, Upload } from "lucide-react";
+import { Clapperboard, Download, Plus, Trash2, Upload } from "lucide-react";
 import { createContent, deleteContent } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { Badge, EmptyState } from "@/components/ui/primitives";
+import { PageTitle, Panel, Pill } from "@/components/ui/panel";
 import { formatJst } from "@/lib/norma";
 import { publicFileUrl } from "@/lib/storage-url";
 import type { LearningContent } from "@/lib/types";
@@ -25,31 +25,31 @@ export function LearningBoard({
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">学習コンテンツ</h1>
-          <p className="mt-0.5 text-xs text-ink-faint">
-            動画と PDF の教材を視聴できます。
-          </p>
-        </div>
-        {isAdmin ? (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setOpen((value) => !value);
-              setError(null);
-            }}
-          >
-            <Plus className="pointer-events-none size-4" strokeWidth={2} />
-            {open ? "閉じる" : "追加"}
-          </Button>
-        ) : null}
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        icon={Clapperboard}
+        title="学習コンテンツ"
+        subtitle="動画と PDF の教材を視聴できます。"
+        action={
+          isAdmin ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setOpen((value) => !value);
+                setError(null);
+              }}
+            >
+              <Plus className="pointer-events-none size-4" strokeWidth={2.5} />
+              {open ? "閉じる" : "追加"}
+            </Button>
+          ) : null
+        }
+      />
 
       {isAdmin && open ? (
-        <form
+        <Panel>
+          <form
           action={async (formData: FormData) => {
             setError(null);
             startTransition(async () => {
@@ -61,7 +61,7 @@ export function LearningBoard({
               }
             });
           }}
-          className="space-y-4 rounded-lg border border-line-strong bg-surface p-4"
+          className="space-y-4 px-4 py-4"
         >
           <Field label="タイトル">
             <Input name="title" required maxLength={160} placeholder="例: 力学 第1講" />
@@ -88,53 +88,53 @@ export function LearningBoard({
             </Field>
           ) : (
             <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-ink-muted">PDF ファイル</span>
+              <span className="block text-xs font-bold text-gray-600">PDF ファイル</span>
               <input
                 type="file"
                 name="pdf"
                 accept="application/pdf"
-                className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-gray-400"
+                className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2.5 text-xs text-gray-600 transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-blue-700 hover:border-blue-500"
               />
             </div>
           )}
 
           {error ? (
-            <p className="text-xs font-medium text-accent" role="alert">
+            <p className="text-xs font-bold text-accent" role="alert">
               {error}
             </p>
           ) : null}
 
           <Button type="submit" variant="primary" size="sm" disabled={pending}>
-            <Upload className="pointer-events-none size-4" strokeWidth={2} />
+            <Upload className="pointer-events-none size-4" strokeWidth={2.5} />
             {pending ? "追加中…" : "追加する"}
           </Button>
-        </form>
+          </form>
+        </Panel>
       ) : null}
 
       {contents.length === 0 ? (
-        <EmptyState
-          title="学習コンテンツはまだありません"
-          description={
-            isAdmin
+        <Panel>
+          <p className="px-4 py-8 text-center text-sm text-gray-400">
+            {isAdmin
               ? "YouTube の限定公開 URL または PDF を登録できます。"
-              : "Mr.F が教材を配信するとここに表示されます。"
-          }
-        />
+              : "Mr.F が教材を配信するとここに表示されます。"}
+          </p>
+        </Panel>
       ) : (
-        <ul className="space-y-5">
+        <div className="space-y-4">
           {contents.map((content) => (
-            <li key={content.id} className="space-y-2.5">
-              <div className="flex items-start justify-between gap-3">
+            <Panel key={content.id}>
+              <div className="flex items-start justify-between gap-3 border-b border-gray-200 px-4 py-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <Badge tone="neutral">
+                    <Pill tone={content.kind === "youtube" ? "red" : "blue"}>
                       {content.kind === "youtube" ? "動画" : "PDF"}
-                    </Badge>
-                    <span className="tabular text-[11px] text-ink-faint">
+                    </Pill>
+                    <span className="tabular text-[11px] font-bold text-gray-400">
                       {formatJst(content.created_at)}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm font-medium leading-snug text-ink">
+                  <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-gray-900">
                     {content.title}
                   </p>
                 </div>
@@ -149,44 +149,46 @@ export function LearningBoard({
                         await deleteContent(content.id);
                       });
                     }}
-                    className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-faint transition-colors hover:bg-accent/10 hover:text-accent"
+                    className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
                   >
-                    <Trash2 className="pointer-events-none size-4" strokeWidth={1.75} />
+                    <Trash2 className="pointer-events-none size-4" strokeWidth={2} />
                   </button>
                 ) : null}
               </div>
 
-              {content.kind === "youtube" ? (
-                embeds[content.id] ? (
-                  <div className="overflow-hidden rounded-lg border border-line bg-black">
-                    <iframe
-                      src={embeds[content.id]}
-                      title={content.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      loading="lazy"
-                      className="aspect-video w-full"
-                    />
-                  </div>
+              <div className="p-3">
+                {content.kind === "youtube" ? (
+                  embeds[content.id] ? (
+                    <div className="overflow-hidden rounded-lg border border-gray-200 bg-black">
+                      <iframe
+                        src={embeds[content.id]}
+                        title={content.title}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        loading="lazy"
+                        className="aspect-video w-full"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-gray-400">
+                      URL を解釈できませんでした: {content.youtube_url}
+                    </p>
+                  )
                 ) : (
-                  <p className="text-[11px] text-ink-faint">
-                    URL を解釈できませんでした: {content.youtube_url}
-                  </p>
-                )
-              ) : (
-                <a
-                  href={publicFileUrl(content.pdf_path)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex h-11 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface-2 px-4 text-sm font-medium text-ink transition-colors hover:border-gray-400"
-                >
-                  <Download className="pointer-events-none size-4" strokeWidth={1.75} />
-                  PDF を開く
-                </a>
-              )}
-            </li>
+                  <a
+                    href={publicFileUrl(content.pdf_path)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
+                  >
+                    <Download className="pointer-events-none size-4" strokeWidth={2.5} />
+                    PDF を開く
+                  </a>
+                )}
+              </div>
+            </Panel>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

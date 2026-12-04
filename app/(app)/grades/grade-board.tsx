@@ -1,14 +1,18 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Download, Plus, Trash2 } from "lucide-react";
+import { ChartNoAxesColumn, Download, Plus, Trash2 } from "lucide-react";
 import { createGrade, deleteGrade } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { Badge, EmptyState, Meter } from "@/components/ui/primitives";
+import { PageTitle, Panel, Pill } from "@/components/ui/panel";
 import { formatJstShort, jstDateString } from "@/lib/norma";
 import { publicFileUrl } from "@/lib/storage-url";
 import type { Grade, User } from "@/lib/types";
+
+function rateTone(rate: number): "green" | "blue" | "red" {
+  return rate >= 80 ? "green" : rate >= 60 ? "blue" : "red";
+}
 
 export function GradeBoard({
   grades,
@@ -28,31 +32,33 @@ export function GradeBoard({
   const nameById = new Map(users.map((user) => [user.id, user.username]));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">成績帳簿</h1>
-          <p className="mt-0.5 text-xs text-ink-faint">
-            {isAdmin ? "全ユーザーの成績を確認できます。" : "自分に配信された成績です。"}
-          </p>
-        </div>
-        {isAdmin ? (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => {
-              setOpen((value) => !value);
-              setError(null);
-            }}
-          >
-            <Plus className="pointer-events-none size-4" strokeWidth={2} />
-            {open ? "閉じる" : "登録"}
-          </Button>
-        ) : null}
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        icon={ChartNoAxesColumn}
+        title="成績帳簿"
+        subtitle={
+          isAdmin ? "全ユーザーの成績を確認できます。" : "自分に配信された成績です。"
+        }
+        action={
+          isAdmin ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setOpen((value) => !value);
+                setError(null);
+              }}
+            >
+              <Plus className="pointer-events-none size-4" strokeWidth={2.5} />
+              {open ? "閉じる" : "登録"}
+            </Button>
+          ) : null
+        }
+      />
 
       {isAdmin && open ? (
-        <form
+        <Panel>
+          <form
           action={async (formData: FormData) => {
             setError(null);
             startTransition(async () => {
@@ -64,9 +70,9 @@ export function GradeBoard({
               }
             });
           }}
-          className="space-y-4 rounded-lg border border-line-strong bg-surface p-4"
+          className="space-y-4 px-4 py-4"
         >
-          <p className="text-sm font-semibold">成績を登録・配信</p>
+          <p className="text-sm font-bold text-gray-900">成績を登録・配信</p>
 
           <Field label="対象ユーザー">
             <Select name="user_id" required defaultValue="">
@@ -109,87 +115,106 @@ export function GradeBoard({
           <Button type="submit" variant="primary" size="sm" disabled={pending}>
             {pending ? "配信中…" : "登録して配信"}
           </Button>
-        </form>
+          </form>
+        </Panel>
       ) : null}
 
-      {grades.length === 0 ? (
-        <EmptyState
-          title="成績はまだありません"
-          description={
-            isAdmin
+      <Panel>
+        {grades.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-gray-400">
+            {isAdmin
               ? "「登録」から採点済み答案・模範解答・点数をセットで配信できます。"
-              : "テストが返却されるとここに表示されます。"
-          }
-        />
-      ) : (
-        <ul className="space-y-3">
-          {grades.map((grade) => {
-            const pct = Math.round((grade.score / grade.max_score) * 100);
-            return (
-              <li
-                key={grade.id}
-                className="rounded-lg border border-line bg-surface p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-ink">
-                      {grade.test_title}
-                    </p>
-                    <p className="tabular mt-0.5 flex items-center gap-2 text-[11px] text-ink-faint">
-                      {formatJstShort(grade.exam_date)}
-                      {isAdmin && nameById.get(grade.user_id) ? (
-                        <Badge tone="neutral">{nameById.get(grade.user_id)}</Badge>
-                      ) : null}
-                    </p>
-                  </div>
-                  <p className="tabular shrink-0 text-right">
-                    <span className="text-xl font-semibold text-ink">{grade.score}</span>
-                    <span className="text-[11px] text-ink-faint">/{grade.max_score}</span>
-                  </p>
-                </div>
-
-                <div className="mt-3 flex items-center gap-2.5">
-                  <Meter value={pct} className="h-1.5 flex-1" />
-                  <span className="tabular w-9 text-right text-[11px] font-medium text-ink-muted">
-                    {pct}%
-                  </span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {grade.answer_pdf_path ? (
-                    <FileLink
-                      path={grade.answer_pdf_path}
-                      label="採点済み答案"
-                    />
-                  ) : null}
-                  {grade.model_pdf_path ? (
-                    <FileLink path={grade.model_pdf_path} label="模範解答" />
-                  ) : null}
-                  {isAdmin ? (
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => {
-                        if (!confirm("この成績を削除しますか？")) return;
-                        startTransition(async () => {
-                          await deleteGrade(grade.id);
-                        });
-                      }}
-                      className="ml-auto inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-3 text-xs font-medium text-ink-faint transition-colors hover:border-accent/40 hover:bg-accent/10 hover:text-accent"
+              : "テストが返却されるとここに表示されます。"}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="bg-gray-100">
+                  <th className="border-b border-gray-200 px-3 py-2 text-[11px] font-bold text-gray-500">
+                    テスト名
+                  </th>
+                  <th className="w-16 border-b border-gray-200 px-2 py-2 text-[11px] font-bold text-gray-500">
+                    実施日
+                  </th>
+                  <th className="w-24 border-b border-gray-200 px-3 py-2 text-right text-[11px] font-bold text-gray-500">
+                    得点
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {grades.map((grade) => {
+                  const pct = Math.round((grade.score / grade.max_score) * 100);
+                  const owner = nameById.get(grade.user_id);
+                  return (
+                    <tr
+                      key={grade.id}
+                      className="border-b border-gray-200 align-top last:border-0"
                     >
-                      <Trash2 className="pointer-events-none size-3.5" strokeWidth={1.75} />
-                      削除
-                    </button>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                      <td className="px-3 py-3">
+                        <p className="line-clamp-2 text-sm font-bold leading-snug text-gray-900">
+                          {grade.test_title}
+                        </p>
+                        {isAdmin && owner ? (
+                          <span className="mt-1 inline-flex rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold text-gray-600">
+                            {owner}
+                          </span>
+                        ) : null}
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {grade.answer_pdf_path ? (
+                            <FileLink path={grade.answer_pdf_path} label="採点済み答案" />
+                          ) : null}
+                          {grade.model_pdf_path ? (
+                            <FileLink path={grade.model_pdf_path} label="模範解答" />
+                          ) : null}
+                          {isAdmin ? (
+                            <button
+                              type="button"
+                              disabled={pending}
+                              onClick={() => {
+                                if (!confirm("この成績を削除しますか？")) return;
+                                startTransition(async () => {
+                                  await deleteGrade(grade.id);
+                                });
+                              }}
+                              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                            >
+                              <Trash2
+                                className="pointer-events-none size-3.5"
+                                strokeWidth={2}
+                              />
+                              削除
+                            </button>
+                          ) : null}
+                        </div>
+                      </td>
+                      <td className="tabular whitespace-nowrap px-2 py-3 text-[11px] font-medium text-gray-500">
+                        {formatJstShort(grade.exam_date)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right">
+                        <span className="tabular text-sm font-bold text-gray-900">
+                          {grade.score}
+                          <span className="text-[11px] font-bold text-gray-400">
+                            /{grade.max_score}
+                          </span>
+                        </span>
+                        <span className="mt-1 flex justify-end">
+                          <Pill tone={rateTone(pct)}>{pct}%</Pill>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
 
       {!isAdmin ? (
-        <p className="text-[11px] text-ink-faint">{viewerName} 宛の成績を表示しています。</p>
+        <p className="text-center text-[11px] font-medium text-blue-100">
+          {viewerName} 宛の成績を表示しています。
+        </p>
       ) : null}
     </div>
   );
@@ -201,9 +226,9 @@ function FileLink({ path, label }: { path: string; label: string }) {
       href={publicFileUrl(path)}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-md border border-line-strong bg-surface-2 px-3 text-xs font-medium text-ink transition-colors hover:border-gray-400 hover:bg-surface-2"
+      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-gray-300 bg-white px-2 text-[11px] font-bold text-gray-600 transition-colors hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700"
     >
-      <Download className="pointer-events-none size-3.5" strokeWidth={1.75} />
+      <Download className="pointer-events-none size-3.5" strokeWidth={2} />
       {label}
     </a>
   );
@@ -220,12 +245,12 @@ function FileField({
 }) {
   return (
     <div className="space-y-1.5">
-      <span className="block text-xs font-medium text-ink-muted">{label}</span>
+      <span className="block text-xs font-bold text-gray-600">{label}</span>
       <input
         type="file"
         name={name}
         accept={accept}
-        className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-ink-muted transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:border-gray-400"
+        className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2.5 text-xs text-gray-600 transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-blue-700 hover:border-blue-500"
       />
     </div>
   );

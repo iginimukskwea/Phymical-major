@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, Trophy } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, Target, Trophy } from "lucide-react";
 import { setRange, toggleProblem } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Badge, SectionHeading } from "@/components/ui/primitives";
+import { PageTitle, Panel, Pill } from "@/components/ui/panel";
 import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import type { DisplayTitle } from "@/lib/auth";
@@ -28,19 +29,19 @@ export function NormaTabs(props: Props) {
   const [tab, setTab] = useState<"record" | "ranking">("record");
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight">ノルマ管理</h1>
-        <p className="mt-0.5 text-xs text-ink-faint">
-          累計 {props.myTotal} 問 · 現在の基準 {props.quota} 問
-          {props.isGuest ? "（閲覧のみ）" : ""}
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        icon={Target}
+        title="ノルマ管理"
+        subtitle={`累計 ${props.myTotal} 問 · 現在の基準 ${props.quota} 問${
+          props.isGuest ? "（閲覧のみ）" : ""
+        }`}
+      />
 
       <div
         role="tablist"
         aria-label="ノルマ管理の表示切替"
-        className="grid grid-cols-2 gap-1 rounded-md border border-line bg-surface p-1"
+        className="grid grid-cols-2 gap-1 rounded-xl border border-gray-200 bg-white p-1 shadow-md"
       >
         <TabButton
           active={tab === "record"}
@@ -87,8 +88,8 @@ function TabButton({
       className={cn(
         "flex h-10 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-35",
         active
-          ? "bg-white text-ink shadow-sm ring-1 ring-line-strong"
-          : "text-ink-muted hover:bg-white/70 hover:text-ink",
+          ? "bg-white text-gray-900 shadow-sm ring-1 ring-line-strong"
+          : "text-gray-600 hover:bg-white/70 hover:text-gray-900",
       )}
     >
       {icon}
@@ -116,7 +117,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
   }, [records, bookId]);
 
   if (!book) {
-    return <p className="text-sm text-ink-faint">参考書データが未登録です。</p>;
+    return <p className="text-sm text-gray-500">参考書データが未登録です。</p>;
   }
 
   const done = completed.size;
@@ -162,24 +163,30 @@ function RecordPanel({ books, records, isGuest }: Props) {
           ))}
         </Select>
 
-        <div className="flex items-center justify-between gap-4 rounded-md border border-line bg-surface px-3.5 py-3">
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-3">
           <div>
-            <p className="text-sm font-medium text-ink">
-              <span className="tabular">{done}</span>
-              <span className="text-ink-faint"> / {book.total_problems} 題</span>
+            <p className="text-sm font-bold text-gray-900">
+              <span className="tabular text-lg">{done}</span>
+              <span className="text-xs font-bold text-gray-500">
+                {" "}
+                / {book.total_problems} 題
+              </span>
             </p>
-            <p className="mt-0.5 text-[11px] text-ink-faint">{book.title}</p>
+            <p className="mt-0.5 text-[11px] font-medium text-gray-500">{book.title}</p>
           </div>
-          <span className="tabular text-sm font-semibold text-ink-muted">{pct}%</span>
+          <span className="tabular text-sm font-bold text-blue-700">{pct}%</span>
         </div>
-        <div className="h-1 w-full overflow-hidden rounded-sm bg-line-strong">
-          <div className="h-full rounded-sm bg-accent" style={{ width: `${pct}%` }} />
+        <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-blue-500"
+            style={{ width: `${pct}%` }}
+          />
         </div>
       </div>
 
       {!isGuest ? (
-        <div className="space-y-3 rounded-lg border border-line bg-surface p-3.5">
-          <p className="text-xs font-medium text-ink-muted">範囲で一括チェック</p>
+        <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3.5 shadow-md">
+          <p className="text-xs font-bold text-gray-700">範囲で一括チェック</p>
           <div className="flex items-end gap-2">
             <div className="flex-1">
               <Input
@@ -193,7 +200,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 className="h-10 text-center tabular"
               />
             </div>
-            <span className="pb-2.5 text-xs text-ink-faint">〜</span>
+            <span className="pb-2.5 text-xs text-gray-500">〜</span>
             <div className="flex-1">
               <Input
                 type="number"
@@ -247,18 +254,18 @@ function RecordPanel({ books, records, isGuest }: Props) {
             </Button>
           </div>
           {message ? (
-            <p className="text-xs font-medium text-accent" role="alert">
+            <p className="text-xs font-bold text-red-600" role="alert">
               {message}
             </p>
           ) : null}
         </div>
       ) : (
-        <p className="rounded-md border border-line bg-surface px-3 py-2.5 text-xs text-ink-faint">
+        <p className="rounded-md border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-500">
           閲覧専用アカウントのため、チェックの変更はできません。
         </p>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3.5 shadow-md">
         <div className="flex items-end justify-between gap-3">
           <SectionHeading title="問題一覧" description="タップで完了 / 解除" />
           {pageCount > 1 ? (
@@ -268,11 +275,11 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label="前の100問"
                 disabled={currentPage === 0}
                 onClick={() => jumpToRange(currentPage - 1)}
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 shadow-sm transition-colors hover:border-blue-500 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-30"
               >
                 <ChevronLeft className="pointer-events-none size-4" strokeWidth={2} />
               </button>
-              <span className="tabular w-14 text-center text-[11px] text-ink-faint">
+              <span className="tabular w-14 text-center text-[11px] font-bold text-gray-500">
                 {start}–{end}
               </span>
               <button
@@ -280,7 +287,7 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label="次の100問"
                 disabled={currentPage >= pageCount - 1}
                 onClick={() => jumpToRange(currentPage + 1)}
-                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-md border border-line-strong text-ink-muted transition-colors hover:border-gray-400 hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+                className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-600 shadow-sm transition-colors hover:border-blue-500 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-30"
               >
                 <ChevronRight className="pointer-events-none size-4" strokeWidth={2} />
               </button>
@@ -300,17 +307,17 @@ function RecordPanel({ books, records, isGuest }: Props) {
                 aria-label={`第${number}問 ${isDone ? "完了" : "未完了"}`}
                 onClick={() => run(() => toggleProblem(book.id, number))}
                 className={cn(
-                  "tabular relative flex h-9 cursor-pointer items-center justify-center rounded-md border text-[11px] font-medium transition-colors",
+                  "tabular relative flex h-9 cursor-pointer items-center justify-center rounded-md border text-[11px] font-bold transition-colors",
                   isDone
-                    ? "border-accent/40 bg-accent/5 text-accent"
-                    : "border-line-strong bg-white text-ink-muted hover:border-gray-400 hover:bg-surface-2 hover:text-ink",
+                    ? "border-blue-600 bg-blue-600 text-white shadow-sm"
+                    : "border-gray-300 bg-white text-gray-600 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700",
                   (isGuest || pending) && "cursor-not-allowed opacity-60",
                 )}
               >
                 {number}
                 {isDone ? (
                   <Check
-                    className="absolute right-0.5 top-0.5 size-2 text-accent"
+                    className="absolute right-0.5 top-0.5 size-2 text-white"
                     strokeWidth={3}
                   />
                 ) : null}
@@ -325,17 +332,21 @@ function RecordPanel({ books, records, isGuest }: Props) {
 
 function RankingPanel({ ranking, quota, username }: Props) {
   if (ranking.length === 0) {
-    return <p className="text-sm text-ink-faint">ランキング対象のユーザーがいません。</p>;
+    return (
+      <p className="rounded-xl border border-gray-200 bg-white px-4 py-8 text-center text-sm text-gray-500 shadow-md">
+        ランキング対象のユーザーがいません。
+      </p>
+    );
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-md">
       <SectionHeading
         title="累計完了問題数"
         description={`基準 ${quota} 問 · 蓄積式（週間リセットなし）`}
       />
 
-      <ol className="divide-y divide-line">
+      <ol className="divide-y divide-gray-200">
         {ranking.map((entry) => {
           const isMe = entry.username === username;
           return (
@@ -343,17 +354,17 @@ function RankingPanel({ ranking, quota, username }: Props) {
               key={entry.userId}
               className={cn(
                 "flex items-center gap-3 py-2.5",
-                isMe && "-mx-2 rounded-md bg-surface-2 px-2",
+                isMe && "-mx-2 rounded-lg bg-blue-50 px-2 ring-1 ring-blue-200",
               )}
             >
               <span
                 className={cn(
-                  "tabular w-6 shrink-0 text-center text-sm font-semibold",
+                  "tabular w-6 shrink-0 text-center text-sm font-bold",
                   entry.rank === 1
                     ? "text-amber-700"
                     : entry.rank === 2
                       ? "text-gray-600"
-                      : "text-ink-faint",
+                      : "text-gray-500",
                 )}
               >
                 {entry.rank}
@@ -366,7 +377,7 @@ function RankingPanel({ ranking, quota, username }: Props) {
                       "truncate text-sm",
                       entry.belowQuota
                         ? "font-bold text-red-600"
-                        : "font-medium text-ink",
+                        : "font-bold text-gray-900",
                     )}
                   >
                     {entry.username}
@@ -380,7 +391,7 @@ function RankingPanel({ ranking, quota, username }: Props) {
                 </span>
               </span>
 
-              <span className="tabular shrink-0 text-sm font-semibold text-ink">
+              <span className="tabular shrink-0 text-sm font-bold text-gray-900">
                 {entry.total}
               </span>
             </li>
@@ -388,7 +399,7 @@ function RankingPanel({ ranking, quota, username }: Props) {
         })}
       </ol>
 
-      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-ink-faint">
+      <p className="flex items-start gap-2 text-[11px] leading-relaxed text-gray-500">
         <ChevronDown className="mt-0.5 size-3.5 shrink-0" />
         赤い太字のユーザーは基準ノルマ（{quota}問）に未達です。1位には「部長」、2位には「副部長」の役職が自動付与されます。
       </p>

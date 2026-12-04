@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Bell, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { canPostNotice, getRankingEntry } from "@/lib/ranking";
 import { getNotices } from "@/lib/queries";
 import { formatJst } from "@/lib/norma";
-import { Badge, EmptyState } from "@/components/ui/primitives";
 import { buttonClass } from "@/components/ui/button";
+import { PageTitle, Panel, Pill } from "@/components/ui/panel";
 
 export const metadata: Metadata = { title: "お知らせ" };
+
+function noticeTone(category: string): "red" | "green" | "blue" | "amber" | "gray" {
+  if (category === "重要") return "red";
+  if (category === "連絡") return "green";
+  if (category === "課題") return "amber";
+  if (category === "テスト") return "blue";
+  return "gray";
+}
 
 export default async function NoticesPage() {
   const user = await requireUser();
@@ -19,63 +27,68 @@ export default async function NoticesPage() {
   const canPost = canPostNotice(user, entry);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight">お知らせ</h1>
-          <p className="mt-0.5 text-xs text-ink-faint">
-            全ユーザーが閲覧できます。投稿は Mr.F と部長のみ。
-          </p>
-        </div>
-        {canPost ? (
-          <Link href="/notices/new" className={buttonClass("primary", "sm")}>
-            <Plus className="pointer-events-none size-4" strokeWidth={2} />
-            投稿
-          </Link>
-        ) : null}
-      </div>
+    <div className="space-y-4">
+      <PageTitle
+        icon={Bell}
+        title="お知らせ"
+        subtitle="全ユーザーが閲覧できます。投稿は Mr.F と部長のみ。"
+        action={
+          canPost ? (
+            <Link
+              href="/notices/new"
+              prefetch={true}
+              className={buttonClass("primary", "sm")}
+            >
+              <Plus className="pointer-events-none size-4" strokeWidth={2.5} />
+              投稿
+            </Link>
+          ) : null
+        }
+      />
 
-      {notices.length === 0 ? (
-        <EmptyState
-          title="お知らせはまだありません"
-          description={
-            canPost
-              ? "「投稿」から最初のお知らせを作成できます。"
-              : "新しいお知らせが届くとここに表示されます。"
-          }
-        />
-      ) : (
-        <ul className="divide-y divide-line border-y border-line">
-          {notices.map((notice) => (
-            <li key={notice.id}>
-              <Link
-                href={`/notices/${notice.id}`}
-                className="flex flex-col gap-2 px-1 py-4 transition-colors hover:bg-surface"
-              >
-                <div className="flex items-center gap-2">
-                  <Badge tone={notice.category === "重要" ? "accent" : "neutral"}>
-                    {notice.category}
-                  </Badge>
-                  <span className="tabular text-[11px] text-ink-faint">
-                    {formatJst(notice.created_at)}
-                  </span>
-                  <span className="ml-auto truncate text-[11px] text-ink-faint">
-                    {notice.author_name}
-                  </span>
-                </div>
-                <p className="text-sm font-medium leading-snug text-ink">
-                  {notice.title}
-                </p>
-                {notice.body ? (
-                  <p className="line-clamp-2 text-xs leading-relaxed text-ink-faint">
-                    {notice.body}
-                  </p>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <Panel>
+        {notices.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-gray-400">
+            お知らせはまだありません。
+          </p>
+        ) : (
+          <ul className="divide-y divide-gray-200">
+            {notices.map((notice) => (
+              <li key={notice.id}>
+                <Link
+                  href={`/notices/${notice.id}`}
+                  prefetch={true}
+                  className="flex items-start gap-2.5 px-4 py-3.5 transition-colors hover:bg-blue-50"
+                >
+                  <span
+                    className="pointer-events-none mt-[7px] size-2 shrink-0 rounded-full bg-blue-600"
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="tabular text-[11px] font-bold text-gray-400">
+                        {formatJst(notice.created_at)}
+                      </span>
+                      <Pill tone={noticeTone(notice.category)}>{notice.category}</Pill>
+                      <span className="ml-auto truncate text-[11px] font-medium text-gray-400">
+                        {notice.author_name}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm font-bold leading-snug text-gray-900">
+                      {notice.title}
+                    </p>
+                    {notice.body ? (
+                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-gray-500">
+                        {notice.body}
+                      </p>
+                    ) : null}
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }
