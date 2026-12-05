@@ -1,17 +1,31 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ListChecks, Target, Trophy } from "lucide-react";
-import { setRange, toggleProblem } from "./actions";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ListChecks,
+  Target,
+  Trophy,
+} from "lucide-react";
+import {
+  setRange,
+  syncProblemBatch,
+  type ProblemChange,
+} from "./actions";
 import { Button } from "@/components/ui/button";
 import { Badge, SectionHeading } from "@/components/ui/primitives";
-import { PageTitle, Panel, Pill } from "@/components/ui/panel";
+import { PageTitle } from "@/components/ui/panel";
 import { Input, Select } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import type { DisplayTitle } from "@/lib/auth";
 import type { NormaBook, NormaRecord, RankingEntry } from "@/lib/types";
 
 const PAGE_SIZE = 100;
+const SYNC_DEBOUNCE_MS = 400;
 
 type Props = {
   books: NormaBook[];
@@ -25,15 +39,202 @@ type Props = {
   nowLabel: string;
 };
 
+type CompletedMap = Record<string, Set<number>>;
+
+function buildCompletedMap(records: NormaRecord[]): CompletedMap {
+  const map: CompletedMap = {};
+  for (const record of records) {
+    if (!map[record.book_id]) {
+      map[record.book_id] = new Set<number>();
+    }
+    map[record.book_id].add(record.problem_number);
+  }
+  return map;
+}
+
 export function NormaTabs(props: Props) {
+  const router = useRouter();
   const [tab, setTab] = useState<"record" | "ranking">("record");
+  const [completedMap, setCompletedMap] = useState<CompletedMap>(() =>
+    buildCompletedMap(props.records),
+  );
+  const [syncingCount, setSyncingCount] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const initialPendingOps: Map<string, ProblemChange> = new Map();
+  const pendingOpsRef = useRef(initialPendingOps);
+  const initialTimer: ReturnType<typeof setTimeout> | null = null;
+  const timerRef = useRef(initialTimer);
+  const dirtyRef = useRef(false);
+
+  // サーバーから新しい records が届いた際、未送信キューがない場合のみ同期
+  useEffect(() => {
+    if (pendingOpsRef.current.size === 0 && syncingCount === 0) {
+      setCompletedMap(buildCompletedMap(props.records));
+    }
+  }, [props.records, syncingCount]);
+
+  // 全参考書の累計問題数をリアルタイム計算
+  const liveTotal = useMemo(() => {
+    let sum = 0;
+    for (const set of Object.values(completedMap)) {
+      sum += set.size;
+    }
+    return sum;
+  }, [completedMap]);
+
+  const flushPending = useCallback(async () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (pendingOpsRef.current.size === 0) return;
+
+    const batch = Array.from(pendingOpsRef.current.values());
+    pendingOpsRef.current.clear();
+    dirtyRef.current = true;
+
+    setSyncingCount((c) => c + 1);
+    const res = await syncProblemBatch(batch);
+    setSyncingCount((c) => Math.max(0, c - 1));
+
+    if (res.error) {
+      setMessage(res.error);
+      // 失敗時は該当変更をロールバック
+      setCompletedMap((prev) => {
+        const next: CompletedMap = {};
+        for (const [k, v] of Object.entries(prev)) {
+          next[k] = new Set(v);
+        }
+        for (const op of batch) {
+          const set = next[op.bookId] ?? new Set<number>();
+          if (op.completed) {
+            set.delete(op.problemNumber);
+          } else {
+            set.add(op.problemNumber);
+          }
+          next[op.bookId] = set;
+        }
+        return next;
+      });
+    }
+  }, []);
+
+  // ページ離脱・バックグラウンド移行時に未送信分を即座に送信
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        void flushPending();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      void flushPending();
+    };
+  }, [flushPending]);
+
+  const handleToggleProblem = useCallback(
+    (bookId: string, problemNumber: number) => {
+      if (props.isGuest) return;
+      setMessage(null);
+
+      setCompletedMap((prev) => {
+        const currentSet = prev[bookId] ?? new Set<number>();
+        const nextSet = new Set(currentSet);
+        const nextCompleted = !nextSet.has(problemNumber);
+        if (nextCompleted) {
+          nextSet.add(problemNumber);
+        } else {
+          nextSet.delete(problemNumber);
+        }
+
+        pendingOpsRef.current.set(`${bookId}:${problemNumber}`, {
+          bookId,
+          problemNumber,
+          completed: nextCompleted,
+        });
+
+        return { ...prev, [bookId]: nextSet };
+      });
+
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        void flushPending();
+      }, SYNC_DEBOUNCE_MS);
+    },
+    [props.isGuest, flushPending],
+  );
+
+  const handleSetRange = useCallback(
+    async (
+      bookId: string,
+      from: number,
+      to: number,
+      completed: boolean,
+      totalProblems: number,
+    ) => {
+      if (props.isGuest) return;
+      setMessage(null);
+
+      const start = Math.max(1, Math.min(from, to));
+      const end = Math.min(totalProblems, Math.max(from, to));
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
+        setMessage("範囲の指定が正しくありません。");
+        return;
+      }
+
+      for (const key of Array.from(pendingOpsRef.current.keys())) {
+        if (key.startsWith(`${bookId}:`)) {
+          pendingOpsRef.current.delete(key);
+        }
+      }
+
+      let snapshotBefore: Set<number> | null = null;
+      setCompletedMap((prev) => {
+        const currentSet = prev[bookId] ?? new Set<number>();
+        snapshotBefore = new Set(currentSet);
+        const nextSet = new Set(currentSet);
+        for (let n = start; n <= end; n++) {
+          if (completed) {
+            nextSet.add(n);
+          } else {
+            nextSet.delete(n);
+          }
+        }
+        return { ...prev, [bookId]: nextSet };
+      });
+
+      dirtyRef.current = true;
+      setSyncingCount((c) => c + 1);
+      const res = await setRange(bookId, start, end, completed, totalProblems);
+      setSyncingCount((c) => Math.max(0, c - 1));
+
+      if (res.error) {
+        setMessage(res.error);
+        if (snapshotBefore) {
+          const restore = snapshotBefore;
+          setCompletedMap((prev) => ({ ...prev, [bookId]: restore }));
+        }
+      }
+    },
+    [props.isGuest],
+  );
+
+  const handleTabChange = (nextTab: "record" | "ranking") => {
+    setTab(nextTab);
+    if (nextTab === "ranking" && dirtyRef.current) {
+      dirtyRef.current = false;
+      void flushPending().then(() => router.refresh());
+    }
+  };
 
   return (
     <div className="space-y-4">
       <PageTitle
         icon={Target}
         title="ノルマ管理"
-        subtitle={`累計 ${props.myTotal} 問 · 現在の基準 ${props.quota} 問${
+        subtitle={`累計 ${liveTotal} 問 · 現在の基準 ${props.quota} 問${
           props.isGuest ? "（閲覧のみ）" : ""
         }`}
       />
@@ -45,14 +246,14 @@ export function NormaTabs(props: Props) {
       >
         <TabButton
           active={tab === "record"}
-          onClick={() => setTab("record")}
+          onClick={() => handleTabChange("record")}
           icon={<ListChecks className="size-4" strokeWidth={1.75} />}
         >
           問題記録
         </TabButton>
         <TabButton
           active={tab === "ranking"}
-          onClick={() => setTab("ranking")}
+          onClick={() => handleTabChange("ranking")}
           icon={<Trophy className="size-4" strokeWidth={1.75} />}
           disabled={props.isGuest}
         >
@@ -60,7 +261,22 @@ export function NormaTabs(props: Props) {
         </TabButton>
       </div>
 
-      {tab === "record" ? <RecordPanel {...props} /> : <RankingPanel {...props} />}
+      {tab === "record" ? (
+        <RecordPanel
+          books={props.books}
+          completedMap={completedMap}
+          isGuest={props.isGuest}
+          syncing={syncingCount > 0}
+          message={message}
+          onToggleProblem={handleToggleProblem}
+          onSetRange={handleSetRange}
+        />
+      ) : (
+        <RankingPanel
+          {...props}
+          liveTotal={liveTotal}
+        />
+      )}
     </div>
   );
 }
@@ -98,23 +314,36 @@ function TabButton({
   );
 }
 
-function RecordPanel({ books, records, isGuest }: Props) {
+function RecordPanel({
+  books,
+  completedMap,
+  isGuest,
+  syncing,
+  message,
+  onToggleProblem,
+  onSetRange,
+}: {
+  books: NormaBook[];
+  completedMap: CompletedMap;
+  isGuest: boolean;
+  syncing: boolean;
+  message: string | null;
+  onToggleProblem: (bookId: string, problemNumber: number) => void;
+  onSetRange: (
+    bookId: string,
+    from: number,
+    to: number,
+    completed: boolean,
+    totalProblems: number,
+  ) => Promise<void>;
+}) {
   const [bookId, setBookId] = useState(books[0]?.id ?? "");
-  const [pending, startTransition] = useTransition();
   const [rangeFrom, setRangeFrom] = useState("1");
   const [rangeTo, setRangeTo] = useState("50");
-  const [message, setMessage] = useState<string | null>(null);
   const [page, setPage] = useState(0);
 
   const book = books.find((item) => item.id === bookId) ?? books[0];
-
-  const completed = useMemo(() => {
-    const set = new Set<number>();
-    for (const record of records) {
-      if (record.book_id === bookId) set.add(record.problem_number);
-    }
-    return set;
-  }, [records, bookId]);
+  const completed = completedMap[book?.id ?? ""] ?? new Set<number>();
 
   if (!book) {
     return <p className="text-sm text-gray-500">参考書データが未登録です。</p>;
@@ -132,17 +361,6 @@ function RecordPanel({ books, records, isGuest }: Props) {
     setPage(nextPage);
     setRangeFrom(String(nextPage * PAGE_SIZE + 1));
     setRangeTo(String(Math.min(book.total_problems, (nextPage + 1) * PAGE_SIZE)));
-  };
-
-  const run = (fn: () => Promise<void>) => {
-    setMessage(null);
-    startTransition(async () => {
-      try {
-        await fn();
-      } catch (error) {
-        setMessage(error instanceof Error ? error.message : "更新に失敗しました");
-      }
-    });
   };
 
   return (
@@ -174,11 +392,16 @@ function RecordPanel({ books, records, isGuest }: Props) {
             </p>
             <p className="mt-0.5 text-[11px] font-medium text-gray-500">{book.title}</p>
           </div>
-          <span className="tabular text-sm font-bold text-blue-700">{pct}%</span>
+          <div className="text-right">
+            <span className="tabular text-sm font-bold text-blue-700">{pct}%</span>
+            {syncing ? (
+              <p className="text-[10px] font-medium text-blue-600">保存中...</p>
+            ) : null}
+          </div>
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-blue-500"
+            className="h-full rounded-full bg-gradient-to-r from-blue-600 to-blue-500 transition-[width] duration-150"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -217,16 +440,13 @@ function RecordPanel({ books, records, isGuest }: Props) {
               variant="primary"
               size="sm"
               className="shrink-0"
-              disabled={pending}
               onClick={() =>
-                run(() =>
-                  setRange(
-                    book.id,
-                    Number(rangeFrom),
-                    Number(rangeTo),
-                    true,
-                    book.total_problems,
-                  ),
+                void onSetRange(
+                  book.id,
+                  Number(rangeFrom),
+                  Number(rangeTo),
+                  true,
+                  book.total_problems,
                 )
               }
             >
@@ -236,17 +456,14 @@ function RecordPanel({ books, records, isGuest }: Props) {
               variant="secondary"
               size="sm"
               className="shrink-0 px-3"
-              disabled={pending}
               aria-label="範囲のチェックを外す"
               onClick={() =>
-                run(() =>
-                  setRange(
-                    book.id,
-                    Number(rangeFrom),
-                    Number(rangeTo),
-                    false,
-                    book.total_problems,
-                  ),
+                void onSetRange(
+                  book.id,
+                  Number(rangeFrom),
+                  Number(rangeTo),
+                  false,
+                  book.total_problems,
                 )
               }
             >
@@ -302,16 +519,16 @@ function RecordPanel({ books, records, isGuest }: Props) {
               <button
                 key={number}
                 type="button"
-                disabled={isGuest || pending}
+                disabled={isGuest}
                 aria-pressed={isDone}
                 aria-label={`第${number}問 ${isDone ? "完了" : "未完了"}`}
-                onClick={() => run(() => toggleProblem(book.id, number))}
+                onClick={() => onToggleProblem(book.id, number)}
                 className={cn(
-                  "tabular relative flex h-9 cursor-pointer items-center justify-center rounded-md border text-[11px] font-bold transition-colors",
+                  "tabular relative flex h-9 cursor-pointer touch-manipulation select-none items-center justify-center rounded-md border text-[11px] font-bold transition-transform active:scale-95",
                   isDone
                     ? "border-blue-600 bg-blue-600 text-white shadow-sm"
                     : "border-gray-300 bg-white text-gray-600 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700",
-                  (isGuest || pending) && "cursor-not-allowed opacity-60",
+                  isGuest && "cursor-not-allowed opacity-60",
                 )}
               >
                 {number}
@@ -330,7 +547,12 @@ function RecordPanel({ books, records, isGuest }: Props) {
   );
 }
 
-function RankingPanel({ ranking, quota, username }: Props) {
+function RankingPanel({
+  ranking,
+  quota,
+  username,
+  liveTotal,
+}: Props & { liveTotal: number }) {
   if (ranking.length === 0) {
     return (
       <p className="rounded-xl border border-gray-200 bg-white px-4 py-8 text-center text-sm text-gray-500 shadow-md">
@@ -338,6 +560,23 @@ function RankingPanel({ ranking, quota, username }: Props) {
       </p>
     );
   }
+
+  const mergedRanking = useMemo(() => {
+    const updated = ranking.map((entry) =>
+      entry.username === username
+        ? {
+            ...entry,
+            total: liveTotal,
+            belowQuota: liveTotal < quota,
+          }
+        : entry,
+    );
+    updated.sort((a, b) => b.total - a.total);
+    return updated.map((entry, idx) => ({
+      ...entry,
+      rank: idx + 1,
+    }));
+  }, [ranking, username, liveTotal, quota]);
 
   return (
     <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-md">
@@ -347,7 +586,7 @@ function RankingPanel({ ranking, quota, username }: Props) {
       />
 
       <ol className="divide-y divide-gray-200">
-        {ranking.map((entry) => {
+        {mergedRanking.map((entry) => {
           const isMe = entry.username === username;
           return (
             <li
