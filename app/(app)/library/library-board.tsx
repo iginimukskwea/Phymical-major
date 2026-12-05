@@ -9,10 +9,15 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { createFolder, deleteLibraryFile, uploadLibraryFile } from "./actions";
+import {
+  createFolder,
+  createLibraryUploadUrl,
+  deleteLibraryFile,
+  registerLibraryFile,
+} from "./actions";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/field";
-import { PageTitle, Panel, Pill } from "@/components/ui/panel";
+import { PageTitle, Panel } from "@/components/ui/panel";
 import { formatJst } from "@/lib/norma";
 import { publicFileUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
@@ -34,6 +39,7 @@ export function LibraryBoard({
   const [selected, setSelected] = useState<string>(folders[0]?.id ?? "");
   const [mode, setMode] = useState<"upload" | "folder" | null>(null);
   const [pending, startTransition] = useTransition();
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
 
@@ -94,87 +100,145 @@ export function LibraryBoard({
 
       {!readOnly && mode === "folder" ? (
         <Panel>
-        <form
-          action={async (formData: FormData) => {
-            setError(null);
-            startTransition(async () => {
-              const result = await createFolder(formData);
-              if (result.error) {
-                setError(result.error);
-                return;
-              }
-              setMode(null);
-            });
-          }}
-          className="space-y-3 px-4 py-4"
-        >
-          <Field label="新しい参考書フォルダ名">
-            <Input name="name" required maxLength={80} placeholder="例: 重要問題集 物理" />
-          </Field>
-          {error ? (
-            <p className="text-xs font-medium text-accent" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <Button type="submit" variant="primary" size="sm" disabled={pending}>
-            {pending ? "作成中…" : "作成"}
-          </Button>
-        </form>
+          <form
+            action={async (formData: FormData) => {
+              setError(null);
+              startTransition(async () => {
+                const result = await createFolder(formData);
+                if (result.error) {
+                  setError(result.error);
+                  return;
+                }
+                setMode(null);
+              });
+            }}
+            className="space-y-3 px-4 py-4"
+          >
+            <Field label="新しい参考書フォルダ名">
+              <Input name="name" required maxLength={80} placeholder="例: 重要問題集 物理" />
+            </Field>
+            {error ? (
+              <p className="text-xs font-medium text-accent" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" variant="primary" size="sm" disabled={pending}>
+              {pending ? "作成中…" : "作成"}
+            </Button>
+          </form>
         </Panel>
       ) : null}
 
       {!readOnly && mode === "upload" ? (
         <Panel>
-        <form
-          action={async (formData: FormData) => {
-            setError(null);
-            startTransition(async () => {
-              const result = await uploadLibraryFile(formData);
-              if (result.error) {
-                setError(result.error);
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (uploading) return;
+              setError(null);
+
+              const form = event.currentTarget;
+              const formData = new FormData(form);
+              const folderId = String(formData.get("folder_id") ?? "");
+              const file = formData.get("file") as File | null;
+
+              if (!folderId) {
+                setError("フォルダを選択してください。");
                 return;
               }
-              setMode(null);
-              setFileName("");
-            });
-          }}
-          className="space-y-3 px-4 py-4"
-        >
-          <Field label="参考書フォルダ">
-            <Select name="folder_id" defaultValue={activeId}>
-              {folders.map((folder) => (
-                <option key={folder.id} value={folder.id}>
-                  {folder.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
+              if (!file || file.size === 0) {
+                setError("PDF ファイルを選択してください。");
+                return;
+              }
+              if (file.size > 50 * 1024 * 1024) {
+                setError("ファイルサイズが大きすぎます（50MB以下にしてください）。");
+                return;
+              }
 
-          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-blue-300 bg-blue-50 px-4 py-7 text-center transition-colors hover:border-blue-500 hover:bg-blue-100">
-            <Upload className="pointer-events-none size-5 text-blue-600" strokeWidth={2.2} />
-            <span className="text-sm font-bold text-blue-700">
-              {fileName || "PDF を選択"}
-            </span>
-            <input
-              type="file"
-              name="file"
-              accept="application/pdf"
-              required
-              className="sr-only"
-              onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")}
-            />
-          </label>
+              setUploading(true);
+              try {
+                // 1. 署名付きURLを取得
+                const prep = await createLibraryUploadUrl(folderId, file.name);
+                if (prep.error !== null) {
+                  setError(prep.error);
+                  return;
+                }
 
-          {error ? (
-            <p className="text-xs font-medium text-accent" role="alert">
-              {error}
-            </p>
-          ) : null}
+                // 2. ブラウザから Supabase Storage へ直接アップロード
+                const uploadBody = new FormData();
+                uploadBody.append("cacheControl", "3600");
+                uploadBody.append("", file);
 
-          <Button type="submit" variant="primary" size="sm" disabled={pending}>
-            {pending ? "投稿中…" : "投稿する"}
-          </Button>
-        </form>
+                const storageRes = await fetch(prep.signedUrl, {
+                  method: "PUT",
+                  body: uploadBody,
+                });
+                if (!storageRes.ok) {
+                  const detail = await storageRes.text().catch(() => "");
+                  setError(
+                    `PDFの送信に失敗しました（${storageRes.status}）${detail ? `: ${detail}` : ""}`,
+                  );
+                  return;
+                }
+
+                // 3. DB にメタデータを登録して画面を更新
+                startTransition(async () => {
+                  const reg = await registerLibraryFile(folderId, file.name, prep.path);
+                  if (reg.error) {
+                    setError(reg.error);
+                    return;
+                  }
+                  form.reset();
+                  setFileName("");
+                  setMode(null);
+                });
+              } catch (caught) {
+                setError(
+                  caught instanceof Error
+                    ? caught.message
+                    : "通信エラーが発生しました。電波状況を確認して再度お試しください。",
+                );
+              } finally {
+                setUploading(false);
+              }
+            }}
+            className="space-y-3 px-4 py-4"
+          >
+            <Field label="参考書フォルダ">
+              <Select name="folder_id" defaultValue={activeId}>
+                {folders.map((folder) => (
+                  <option key={folder.id} value={folder.id}>
+                    {folder.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-blue-300 bg-blue-50 px-4 py-7 text-center transition-colors hover:border-blue-500 hover:bg-blue-100">
+              <Upload className="pointer-events-none size-5 text-blue-600" strokeWidth={2.2} />
+              <span className="text-sm font-bold text-blue-700">
+                {fileName || "PDF を選択"}
+              </span>
+              <input
+                type="file"
+                name="file"
+                accept="application/pdf"
+                required
+                className="sr-only"
+                onChange={(event) => setFileName(event.target.files?.[0]?.name ?? "")}
+              />
+            </label>
+
+            {error ? (
+              <p className="text-xs font-medium text-accent" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <Button type="submit" variant="primary" size="sm" disabled={uploading || pending}>
+              {uploading || pending ? "投稿中…" : "投稿する"}
+            </Button>
+          </form>
         </Panel>
       ) : null}
 
