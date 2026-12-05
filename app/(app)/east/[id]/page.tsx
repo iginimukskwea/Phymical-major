@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, ExternalLink } from "lucide-react";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { publicFileUrl } from "@/lib/storage-url";

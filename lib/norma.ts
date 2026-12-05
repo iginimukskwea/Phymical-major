@@ -34,8 +34,23 @@ export function isToday(date: string): boolean {
   return date === jstDateString();
 }
 
-export function formatJst(iso: string | Date, withTime = false): string {
-  const date = typeof iso === "string" ? new Date(iso) : iso;
+/**
+ * 日付として解釈できない値は null を返す。
+ * Intl.DateTimeFormat.format() は不正な Date で RangeError を投げるため、
+ * DB 由来の値が想定外でもサーバーコンポーネントを落とさないようにする。
+ */
+function toValidDate(value: string | Date | null | undefined): Date | null {
+  if (value === null || value === undefined) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function formatJst(
+  iso: string | Date | null | undefined,
+  withTime = false,
+): string {
+  const date = toValidDate(iso);
+  if (!date) return "—";
   return new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     year: "numeric",
@@ -45,8 +60,9 @@ export function formatJst(iso: string | Date, withTime = false): string {
   }).format(date);
 }
 
-export function formatJstShort(iso: string): string {
-  const date = new Date(iso);
+export function formatJstShort(iso: string | Date | null | undefined): string {
+  const date = toValidDate(iso);
+  if (!date) return "—";
   return new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     month: "numeric",
@@ -60,7 +76,8 @@ export function formatTime(value: string | null): string {
 }
 
 export function formatScheduleDate(date: string): string {
-  const d = new Date(`${date}T00:00:00+09:00`);
+  const d = toValidDate(`${date}T00:00:00+09:00`);
+  if (!d) return "—";
   return new Intl.DateTimeFormat("ja-JP", {
     timeZone: "Asia/Tokyo",
     month: "numeric",
