@@ -63,8 +63,7 @@ export function NormaTabs(props: Props) {
 
   const initialPendingOps: Map<string, ProblemChange> = new Map();
   const pendingOpsRef = useRef(initialPendingOps);
-  const initialTimer: number | null = null;
-  const timerRef = useRef(initialTimer);
+  const timerRef = useRef(null as number | null);
   const dirtyRef = useRef(false);
 
   // サーバーから新しい records が届いた際、未送信キューがない場合のみ同期
