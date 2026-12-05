@@ -63,7 +63,7 @@ export function NormaTabs(props: Props) {
 
   const initialPendingOps: Map<string, ProblemChange> = new Map();
   const pendingOpsRef = useRef(initialPendingOps);
-  const initialTimer: ReturnType<typeof setTimeout> | null = null;
+  const initialTimer: number | null = null;
   const timerRef = useRef(initialTimer);
   const dirtyRef = useRef(false);
 
@@ -85,7 +85,7 @@ export function NormaTabs(props: Props) {
 
   const flushPending = useCallback(async () => {
     if (timerRef.current) {
-      clearTimeout(timerRef.current);
+      window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
     if (pendingOpsRef.current.size === 0) return;
@@ -158,8 +158,8 @@ export function NormaTabs(props: Props) {
         return { ...prev, [bookId]: nextSet };
       });
 
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(() => {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => {
         void flushPending();
       }, SYNC_DEBOUNCE_MS);
     },
