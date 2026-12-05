@@ -75,6 +75,7 @@ create table if not exists public.east_tests (
   title            text not null,
   duration_minutes int  not null check (duration_minutes > 0),
   pdf_path         text not null default '',
+  pdf_name         text not null default '',
   created_by       uuid references public.users(id) on delete set null,
   published_at     timestamptz not null default now()
 );
@@ -102,7 +103,9 @@ create table if not exists public.grades (
   score           int  not null check (score >= 0),
   max_score       int  not null default 100 check (max_score > 0),
   answer_pdf_path text not null default '',
+  answer_pdf_name text not null default '',
   model_pdf_path  text not null default '',
+  model_pdf_name  text not null default '',
   created_at      timestamptz not null default now()
 );
 create index if not exists grades_user_idx on public.grades (user_id, created_at desc);
@@ -116,6 +119,7 @@ create table if not exists public.learning_contents (
   kind        text not null check (kind in ('youtube', 'pdf')),
   youtube_url text not null default '',
   pdf_path    text not null default '',
+  pdf_name    text not null default '',
   created_by  uuid references public.users(id) on delete set null,
   created_at  timestamptz not null default now()
 );

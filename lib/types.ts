@@ -49,6 +49,7 @@ export type EastTest = {
   title: string;
   duration_minutes: number;
   pdf_path: string;
+  pdf_name: string;
   created_by: string | null;
   published_at: string;
 };
@@ -71,7 +72,9 @@ export type Grade = {
   score: number;
   max_score: number;
   answer_pdf_path: string;
+  answer_pdf_name: string;
   model_pdf_path: string;
+  model_pdf_name: string;
   created_at: string;
 };
 
@@ -81,6 +84,7 @@ export type LearningContent = {
   kind: "youtube" | "pdf";
   youtube_url: string;
   pdf_path: string;
+  pdf_name: string;
   created_by: string | null;
   created_at: string;
 };

@@ -53,12 +53,12 @@ export function LearningBoard({
           action={async (formData: FormData) => {
             setError(null);
             startTransition(async () => {
-              try {
-                await createContent(formData);
-                setOpen(false);
-              } catch (caught) {
-                setError(caught instanceof Error ? caught.message : "追加に失敗しました。");
+              const result = await createContent(formData);
+              if (result.error) {
+                setError(result.error);
+                return;
               }
+              setOpen(false);
             });
           }}
           className="space-y-4 px-4 py-4"
@@ -146,7 +146,8 @@ export function LearningBoard({
                     onClick={() => {
                       if (!confirm(`「${content.title}」を削除しますか？`)) return;
                       startTransition(async () => {
-                        await deleteContent(content.id);
+                        const result = await deleteContent(content.id);
+                        if (result.error) setError(result.error);
                       });
                     }}
                     className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"

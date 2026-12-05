@@ -98,12 +98,12 @@ export function LibraryBoard({
           action={async (formData: FormData) => {
             setError(null);
             startTransition(async () => {
-              try {
-                await createFolder(formData);
-                setMode(null);
-              } catch (caught) {
-                setError(caught instanceof Error ? caught.message : "作成に失敗しました。");
+              const result = await createFolder(formData);
+              if (result.error) {
+                setError(result.error);
+                return;
               }
+              setMode(null);
             });
           }}
           className="space-y-3 px-4 py-4"
@@ -129,13 +129,13 @@ export function LibraryBoard({
           action={async (formData: FormData) => {
             setError(null);
             startTransition(async () => {
-              try {
-                await uploadLibraryFile(formData);
-                setMode(null);
-                setFileName("");
-              } catch (caught) {
-                setError(caught instanceof Error ? caught.message : "投稿に失敗しました。");
+              const result = await uploadLibraryFile(formData);
+              if (result.error) {
+                setError(result.error);
+                return;
               }
+              setMode(null);
+              setFileName("");
             });
           }}
           className="space-y-3 px-4 py-4"
@@ -265,15 +265,8 @@ export function LibraryBoard({
                           onClick={() => {
                             if (!confirm(`「${file.file_name}」を削除しますか？`)) return;
                             startTransition(async () => {
-                              try {
-                                await deleteLibraryFile(file.id);
-                              } catch (caught) {
-                                setError(
-                                  caught instanceof Error
-                                    ? caught.message
-                                    : "削除に失敗しました。",
-                                );
-                              }
+                              const result = await deleteLibraryFile(file.id);
+                              if (result.error) setError(result.error);
                             });
                           }}
                           className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"

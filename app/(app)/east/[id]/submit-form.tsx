@@ -69,13 +69,14 @@ export function SubmitForm({
           action={async (formData: FormData) => {
             setError(null);
             startTransition(async () => {
-              try {
-                await submitAnswer(formData);
-                setFileName("");
-                setReplacing(false);
-              } catch (caught) {
-                setError(caught instanceof Error ? caught.message : "提出に失敗しました。");
+              // 失敗しても例外を投げず、返り値の error を表示する
+              const result = await submitAnswer(formData);
+              if (result.error) {
+                setError(result.error);
+                return;
               }
+              setFileName("");
+              setReplacing(false);
             });
           }}
           className="space-y-3"

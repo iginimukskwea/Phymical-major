@@ -2,62 +2,98 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { db, safeFileName, uploadFile } from "@/lib/supabase";
+import { buildStorageKey, db, uploadFile } from "@/lib/supabase";
+import { insertRow } from "@/lib/db-compat";
 
-export async function createGrade(formData: FormData): Promise<void> {
-  const admin = await requireAdmin();
-  const userId = String(formData.get("user_id") ?? "");
-  const testTitle = String(formData.get("test_title") ?? "").trim();
-  const examDate = String(formData.get("exam_date") ?? "");
-  const score = Number(formData.get("score"));
-  const maxScore = Number(formData.get("max_score") ?? 100);
-  const answer = formData.get("answer_pdf") as File | null;
-  const model = formData.get("model_pdf") as File | null;
+export type ActionResult = { error: string | null };
 
-  if (!userId || !testTitle || !examDate) {
-    throw new Error("対象ユーザー・試験名・実施日を入力してください。");
-  }
-  if (!Number.isFinite(score) || score < 0 || !Number.isFinite(maxScore) || maxScore <= 0) {
-    throw new Error("点数は0以上の数値で入力してください。");
-  }
+/**
+ * 保存キーは ASCII のみの buildStorageKey で生成し、
+ * 元の日本語ファイル名は DB カラムに保持する。
+ * 失敗は throw せず error を返す (本番での React #441 回避)。
+ */
+export async function createGrade(formData: FormData): Promise<ActionResult> {
+  try {
+    const admin = await requireAdmin();
+    const userId = String(formData.get("user_id") ?? "");
+    const testTitle = String(formData.get("test_title") ?? "").trim();
+    const examDate = String(formData.get("exam_date") ?? "");
+    const score = Number(formData.get("score"));
+    const maxScore = Number(formData.get("max_score") ?? 100);
+    const answer = formData.get("answer_pdf") as File | null;
+    const model = formData.get("model_pdf") as File | null;
 
-  let answerPath = "";
-  if (answer && answer.size > 0) {
-    const result = await uploadFile(
-      `grades/${userId}/${Date.now()}-answer-${safeFileName(answer.name)}`,
-      answer,
+    if (!userId || !testTitle || !examDate) {
+      return { error: "対象ユーザー・試験名・実施日を入力してください。" };
+    }
+    if (!Number.isFinite(score) || score < 0 || !Number.isFinite(maxScore) || maxScore <= 0) {
+      return { error: "点数は0以上の数値で入力してください。" };
+    }
+
+    let answerPath = "";
+    let answerName = "";
+    if (answer && answer.size > 0) {
+      const result = await uploadFile(
+        buildStorageKey(`grades/${userId}`, answer.name),
+        answer,
+      );
+      if (result.error) {
+        return { error: `採点済み答案のアップロードに失敗しました: ${result.error}` };
+      }
+      answerPath = result.path;
+      answerName = answer.name;
+    }
+
+    let modelPath = "";
+    let modelName = "";
+    if (model && model.size > 0) {
+      const result = await uploadFile(
+        buildStorageKey(`grades/${userId}`, model.name),
+        model,
+      );
+      if (result.error) {
+        return { error: `模範解答のアップロードに失敗しました: ${result.error}` };
+      }
+      modelPath = result.path;
+      modelName = model.name;
+    }
+
+    const { error } = await insertRow(
+      "grades",
+      {
+        user_id: userId,
+        test_title: testTitle,
+        exam_date: examDate,
+        score,
+        max_score: maxScore,
+        answer_pdf_path: answerPath,
+        answer_pdf_name: answerName,
+        model_pdf_path: modelPath,
+        model_pdf_name: modelName,
+      },
+      ["answer_pdf_name", "model_pdf_name"],
     );
-    if (result.error) throw new Error(`採点済み答案のアップロードに失敗: ${result.error}`);
-    answerPath = result.path;
+    if (error) return { error: `成績の登録に失敗しました: ${error.message}` };
+
+    revalidatePath("/grades");
+    revalidatePath("/home");
+    return { error: null };
+  } catch (caught) {
+    return {
+      error: caught instanceof Error ? caught.message : "成績の登録に失敗しました。",
+    };
   }
-
-  let modelPath = "";
-  if (model && model.size > 0) {
-    const result = await uploadFile(
-      `grades/${userId}/${Date.now()}-model-${safeFileName(model.name)}`,
-      model,
-    );
-    if (result.error) throw new Error(`模範解答のアップロードに失敗: ${result.error}`);
-    modelPath = result.path;
-  }
-
-  await db().from("grades").insert({
-    user_id: userId,
-    test_title: testTitle,
-    exam_date: examDate,
-    score,
-    max_score: maxScore,
-    answer_pdf_path: answerPath,
-    model_pdf_path: modelPath,
-  });
-
-  revalidatePath("/grades");
-  revalidatePath("/home");
 }
 
-export async function deleteGrade(id: string): Promise<void> {
-  await requireAdmin();
-  await db().from("grades").delete().eq("id", id);
-  revalidatePath("/grades");
-  revalidatePath("/home");
+export async function deleteGrade(id: string): Promise<ActionResult> {
+  try {
+    await requireAdmin();
+    const { error } = await db().from("grades").delete().eq("id", id);
+    if (error) return { error: `削除に失敗しました: ${error.message}` };
+    revalidatePath("/grades");
+    revalidatePath("/home");
+    return { error: null };
+  } catch (caught) {
+    return { error: caught instanceof Error ? caught.message : "削除に失敗しました。" };
+  }
 }

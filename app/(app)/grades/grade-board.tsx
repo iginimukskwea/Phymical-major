@@ -62,12 +62,13 @@ export function GradeBoard({
           action={async (formData: FormData) => {
             setError(null);
             startTransition(async () => {
-              try {
-                await createGrade(formData);
-                setOpen(false);
-              } catch (caught) {
-                setError(caught instanceof Error ? caught.message : "登録に失敗しました。");
+              // 失敗しても例外を投げず、返り値の error を表示する
+              const result = await createGrade(formData);
+              if (result.error) {
+                setError(result.error);
+                return;
               }
+              setOpen(false);
             });
           }}
           className="space-y-4 px-4 py-4"
@@ -174,7 +175,8 @@ export function GradeBoard({
                               onClick={() => {
                                 if (!confirm("この成績を削除しますか？")) return;
                                 startTransition(async () => {
-                                  await deleteGrade(grade.id);
+                                  const result = await deleteGrade(grade.id);
+                                  if (result.error) setError(result.error);
                                 });
                               }}
                               className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md px-2 text-[11px] font-bold text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600"

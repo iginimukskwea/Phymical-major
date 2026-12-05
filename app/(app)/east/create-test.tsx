@@ -25,22 +25,23 @@ export function CreateTest() {
       action={async (formData: FormData) => {
         setError(null);
         startTransition(async () => {
-          try {
-            await createTest(formData);
-            setOpen(false);
-          } catch (caught) {
-            setError(caught instanceof Error ? caught.message : "配信に失敗しました。");
+          // 失敗しても例外を投げず、返り値の error を表示する
+          const result = await createTest(formData);
+          if (result.error) {
+            setError(result.error);
+            return;
           }
+          setOpen(false);
         });
       }}
       className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-md"
     >
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold">テストを配信</p>
+        <p className="text-sm font-bold text-gray-900">テストを配信</p>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="cursor-pointer text-xs font-medium text-gray-500 transition-colors hover:text-gray-900"
+          className="cursor-pointer rounded-md px-2 py-1 text-xs font-bold text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
         >
           閉じる
         </button>
@@ -62,18 +63,18 @@ export function CreateTest() {
       </Field>
 
       <div className="space-y-1.5">
-        <span className="block text-xs font-medium text-gray-600">問題 PDF</span>
+        <span className="block text-xs font-bold text-gray-600">問題 PDF</span>
         <input
           type="file"
           name="pdf"
           accept="application/pdf"
           required
-          className="block w-full cursor-pointer rounded-md border border-line-strong bg-surface px-3 py-2.5 text-xs text-gray-600 transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-gray-900 hover:border-blue-500"
+          className="block w-full cursor-pointer rounded-md border border-gray-300 bg-white px-3 py-2.5 text-xs text-gray-600 transition-colors file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-blue-700 hover:border-blue-500"
         />
       </div>
 
       {error ? (
-        <p className="text-xs font-medium text-accent" role="alert">
+        <p className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold text-red-600" role="alert">
           {error}
         </p>
       ) : null}
