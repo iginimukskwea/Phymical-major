@@ -89,7 +89,7 @@ export type LearningContent = {
   created_at: string;
 };
 
-export type LibraryFolder = {
+export type LibraryFolder = { cover_image_path?: string;
   id: string;
   name: string;
   created_by: string | null;

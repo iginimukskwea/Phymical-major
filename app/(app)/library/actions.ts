@@ -14,11 +14,16 @@ export async function createFolder(formData: FormData): Promise<ActionResult> {
   try {
     const user = await requireWriter();
     const name = String(formData.get("name") ?? "").trim();
+    const coverImagePath = String(formData.get("cover_image_path") ?? "").trim();
     if (!name) return { error: "フォルダ名を入力してください。" };
 
     const { error } = await db()
       .from("library_folders")
-      .insert({ name, created_by: user.id });
+      .insert({
+        name,
+        cover_image_path: coverImagePath,
+        created_by: user.id,
+      });
 
     if (error) {
       return {
@@ -38,9 +43,37 @@ export async function createFolder(formData: FormData): Promise<ActionResult> {
   }
 }
 
+export async function updateFolderCover(
+  folderId: string,
+  coverImagePath: string,
+): Promise<ActionResult> {
+  try {
+    await requireWriter();
+    if (!folderId) return { error: "フォルダが指定されていません。" };
+
+    const { error } = await db()
+      .from("library_folders")
+      .update({ cover_image_path: coverImagePath })
+      .eq("id", folderId);
+
+    if (error) {
+      return { error: `フォルダー画像の更新に失敗しました: ${error.message}` };
+    }
+
+    revalidatePath("/library");
+    return { error: null };
+  } catch (caught) {
+    return {
+      error:
+        caught instanceof Error
+          ? caught.message
+          : "フォルダー画像の更新に失敗しました。",
+    };
+  }
+}
+
 /**
  * ブラウザから Supabase Storage へ直接アップロードするための署名付きURLを発行する
- * (Next.js / Vercel の 1MB〜4.5MB 通信制限を回避するため)
  */
 export async function createLibraryUploadUrl(
   folderId: string,
@@ -67,6 +100,36 @@ export async function createLibraryUploadUrl(
   } catch (caught) {
     return {
       error: caught instanceof Error ? caught.message : "アップロード準備に失敗しました。",
+    };
+  }
+}
+
+/**
+ * フォルダー表紙画像を Storage へ直接アップロードするための署名付きURLを発行する
+ */
+export async function createFolderCoverUploadUrl(
+  originalFileName: string,
+): Promise<SignedUploadResult> {
+  try {
+    await requireWriter();
+    if (!originalFileName) return { error: "画像ファイルを選択してください。" };
+
+    const path = buildStorageKey("library/covers", originalFileName);
+    const { data, error } = await db()
+      .storage
+      .from(BUCKET)
+      .createSignedUploadUrl(path);
+
+    if (error || !data?.signedUrl) {
+      return {
+        error: `画像の準備に失敗しました: ${error?.message ?? "URLを発行できませんでした"}`,
+      };
+    }
+
+    return { error: null, signedUrl: data.signedUrl, path };
+  } catch (caught) {
+    return {
+      error: caught instanceof Error ? caught.message : "画像の準備に失敗しました。",
     };
   }
 }
