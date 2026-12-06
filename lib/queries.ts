@@ -155,3 +155,14 @@ export const getLibraryFiles = cache(async (): Promise<LibraryFile[]> => {
     .order("created_at", { ascending: false });
   return (data ?? []) as LibraryFile[];
 });
+
+export const getReadNoticeIds = cache(async (userId: string): Promise<Set<string>> => {
+  const { data, error } = await db()
+    .from("notice_reads")
+    .select("notice_id")
+    .eq("user_id", userId);
+  if (error || !data) return new Set();
+  return new Set(
+    (data as { notice_id: string }[]).map((row) => row.notice_id),
+  );
+});

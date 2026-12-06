@@ -20,13 +20,13 @@ import {
   getNormaBooks,
   getNotices,
   getNormaRecords,
+  getReadNoticeIds,
   getRecentGrades,
   getUpcomingSchedules,
 } from "@/lib/queries";
-import { CountPill, Panel, PanelHeader, Pill } from "@/components/ui/panel";
+import { Panel, PanelHeader, Pill } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
-/** 予定タイトルから科目ラベルを推定する (力/物/化/生/数/Mtg)。 */
 function subjectTags(title: string): { label: string; className: string }[] {
   const t = title;
   const tags: { label: string; className: string }[] = [];
@@ -60,7 +60,6 @@ function noticeTone(category: string): "red" | "green" | "blue" | "amber" | "gra
 }
 
 export default async function HomePage() {
-  // ユーザーに依存しないクエリは認証と並列に走らせる
   const [user, quota, notices, schedules, books] = await Promise.all([
     requireUser(),
     Promise.resolve(normaQuota()),
@@ -71,10 +70,11 @@ export default async function HomePage() {
 
   const isAdmin = user.role === "admin";
   const isGuest = user.role === "guest";
-  const [entry, grades, records] = await Promise.all([
+  const [entry, grades, records, readNoticeIds] = await Promise.all([
     isGuest ? Promise.resolve(null) : getRankingEntry(user.id),
     getRecentGrades(user.id, isAdmin, 3),
     getNormaRecords(user.id),
+    getReadNoticeIds(user.id),
   ]);
 
   const total = records.length;
@@ -92,7 +92,6 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-4">
-      {/* ユーザー挨拶バー (ブルー背景に馴染む半透明バー) */}
       <div className="flex items-center justify-between gap-3 rounded-xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-sm">
         <div className="min-w-0">
           <p className="text-[11px] font-medium text-blue-100">{today}</p>
@@ -185,35 +184,47 @@ export default async function HomePage() {
       <Panel>
         <Link href="/notices" prefetch={true} className="block">
           <PanelHeader icon={Bell} title="お知らせ" count={`${notices.length}件`} />
-          {notices.length === 0 ? (
-            <p className="px-4 py-5 text-sm text-gray-400">
-              新しいお知らせはありません。
-            </p>
-          ) : (
-            <ul className="divide-y divide-gray-200">
-              {notices.map((notice) => (
-                <li key={notice.id} className="flex items-start gap-2.5 px-4 py-3">
-                  <span
-                    className="pointer-events-none mt-[7px] size-2 shrink-0 rounded-full bg-blue-600"
-                    aria-hidden
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="tabular text-[11px] font-bold text-gray-400">
-                        {formatJstShort(notice.created_at)}
-                      </span>
-                      <Pill tone={noticeTone(notice.category)}>{notice.category}</Pill>
-                      <Pill tone="red">NEW</Pill>
-                    </div>
-                    <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-gray-900">
-                      {notice.title}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
         </Link>
+        {notices.length === 0 ? (
+          <p className="px-4 py-5 text-sm text-gray-400">
+            新しいお知らせはありません。
+          </p>
+        ) : (
+          <ul className="divide-y divide-gray-200">
+            {notices.map((notice) => {
+              const isUnread = !readNoticeIds.has(notice.id);
+              return (
+                <li key={notice.id}>
+                  <Link
+                    href={`/notices/${notice.id}`}
+                    prefetch={true}
+                    className="flex items-start gap-2.5 px-4 py-3 transition-colors hover:bg-blue-50"
+                  >
+                    <span
+                      className={cn(
+                        "pointer-events-none mt-[7px] size-2 shrink-0 rounded-full",
+                        isUnread ? "bg-blue-600" : "bg-gray-300",
+                      )}
+                      aria-hidden
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="tabular text-[11px] font-bold text-gray-400">
+                          {formatJstShort(notice.created_at)}
+                        </span>
+                        <Pill tone={noticeTone(notice.category)}>{notice.category}</Pill>
+                        {isUnread ? <Pill tone="red">NEW</Pill> : null}
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-gray-900">
+                        {notice.title}
+                      </p>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Panel>
 
       {/* 3. 予定 (枠ボックス) */}

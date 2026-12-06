@@ -23,13 +23,29 @@ export async function createNotice(formData: FormData): Promise<void> {
 
   if (!title) throw new Error("見出しを入力してください。");
 
-  await db().from("notices").insert({
-    title,
-    body,
-    category,
-    author_id: user.id,
-    author_name: user.username,
-  });
+  const { data: inserted } = await db()
+    .from("notices")
+    .insert({
+      title,
+      body,
+      category,
+      author_id: user.id,
+      author_name: user.username,
+    })
+    .select("id")
+    .maybeSingle();
+
+  // 投稿者本人は最初から既読にする
+  if (inserted?.id) {
+    await db().from("notice_reads").upsert(
+      {
+        user_id: user.id,
+        notice_id: (inserted as { id: string }).id,
+        read_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,notice_id" },
+    );
+  }
 
   await sendPushNotification({
     title: `【お知らせ・${category}】${title}`,
@@ -41,6 +57,25 @@ export async function createNotice(formData: FormData): Promise<void> {
 
   revalidatePath("/notices");
   revalidatePath("/home");
+}
+
+export async function markNoticeAsRead(noticeId: string): Promise<void> {
+  if (!noticeId) return;
+  try {
+    const user = await requireUser();
+    await db().from("notice_reads").upsert(
+      {
+        user_id: user.id,
+        notice_id: noticeId,
+        read_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,notice_id" },
+    );
+    revalidatePath("/home");
+    revalidatePath("/notices");
+  } catch {
+    // 既読記録の失敗で閲覧自体は止めない
+  }
 }
 
 export async function deleteNotice(id: string): Promise<void> {

@@ -1,3 +1,4 @@
+import { NoticeReadMarker } from "@/components/notice-read-marker";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -69,6 +70,7 @@ export default async function NoticeDetailPage({
           </div>
         ) : null}
       </Panel>
-    </div>
+    <NoticeReadMarker />
+      </div>
   );
 }
