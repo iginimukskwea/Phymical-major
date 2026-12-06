@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
+import { sendPushNotification } from "@/lib/push";
 import { canPostNotice, getRankingEntry } from "@/lib/ranking";
 import { db } from "@/lib/supabase";
 
@@ -28,6 +29,14 @@ export async function createNotice(formData: FormData): Promise<void> {
     category,
     author_id: user.id,
     author_name: user.username,
+  });
+
+  await sendPushNotification({
+    title: `【お知らせ・${category}】${title}`,
+    body: body ? body.slice(0, 80) : `${user.username}さんが新しいお知らせを投稿しました`,
+    url: "/notices",
+    tag: "notice",
+    excludeUserId: user.id,
   });
 
   revalidatePath("/notices");

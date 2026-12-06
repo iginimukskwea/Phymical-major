@@ -2,19 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { sendPushNotification } from "@/lib/push";
 import { buildStorageKey, db, uploadFile } from "@/lib/supabase";
 import { insertRow } from "@/lib/db-compat";
 
 export type ActionResult = { error: string | null };
 
-/**
- * 保存キーは ASCII のみの buildStorageKey で生成し、
- * 元の日本語ファイル名は DB カラムに保持する。
- * 失敗は throw せず error を返す (本番での React #441 回避)。
- */
 export async function createGrade(formData: FormData): Promise<ActionResult> {
   try {
-    const admin = await requireAdmin();
+    await requireAdmin();
     const userId = String(formData.get("user_id") ?? "");
     const testTitle = String(formData.get("test_title") ?? "").trim();
     const examDate = String(formData.get("exam_date") ?? "");
@@ -74,6 +70,14 @@ export async function createGrade(formData: FormData): Promise<ActionResult> {
       ["answer_pdf_name", "model_pdf_name"],
     );
     if (error) return { error: `成績の登録に失敗しました: ${error.message}` };
+
+    await sendPushNotification({
+      title: "【成績帳簿】テストが返却されました",
+      body: `${testTitle}（${score} / ${maxScore} 点）`,
+      url: "/grades",
+      tag: "grade-returned",
+      userIds: [userId],
+    });
 
     revalidatePath("/grades");
     revalidatePath("/home");

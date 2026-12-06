@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { PushNotificationCard } from "@/components/push-notification-card";
 import { requireUser } from "@/lib/auth";
 import { getRankingEntry, titleFor, TITLE_STYLE } from "@/lib/ranking";
 import { getNormaBooks, getNormaRecords } from "@/lib/queries";
@@ -28,8 +29,10 @@ export default async function AccountPage() {
       <PageTitle
         icon={UserRound}
         title="アカウント詳細"
-        subtitle="ログイン中のアカウント情報です。"
+        subtitle="ログイン中のアカウント情報と通知設定です。"
       />
+
+      <PushNotificationCard />
 
       <Panel>
         <div className="flex items-center gap-3.5 border-b border-gray-200 px-4 py-4">

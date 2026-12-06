@@ -2,19 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin, requireUser } from "@/lib/auth";
+import { sendPushNotification } from "@/lib/push";
 import { buildStorageKey, db, uploadFile } from "@/lib/supabase";
 import { insertRow } from "@/lib/db-compat";
 
 export type ActionResult = { error: string | null };
 
-/**
- * Supabase Storage はキーに ASCII しか許さないため、保存キーは
- * buildStorageKey で「タイムスタンプ + UUID + 拡張子」に変換する。
- * 元の日本語ファイル名は DB (pdf_name / file_name) に保持する。
- *
- * 失敗時は throw せず error を返す。throw すると Server Action が
- * 例外として扱われ、本番ビルドでは React #441 になるため。
- */
 export async function createTest(formData: FormData): Promise<ActionResult> {
   try {
     const admin = await requireAdmin();
@@ -50,6 +43,14 @@ export async function createTest(formData: FormData): Promise<ActionResult> {
     if (error) {
       return { error: `テストの登録に失敗しました: ${error.message}` };
     }
+
+    await sendPushNotification({
+      title: "【EAST】新しいテストが配信されました",
+      body: `${title}（制限時間 ${duration}分）`,
+      url: "/east",
+      tag: "east-test",
+      excludeUserId: admin.id,
+    });
 
     revalidatePath("/east");
     revalidatePath("/home");
