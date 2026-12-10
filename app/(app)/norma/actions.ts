@@ -7,7 +7,8 @@ import { db } from "@/lib/supabase";
 export type ProblemChange = {
   bookId: string;
   problemNumber: number;
-  completed: boolean;
+  laps: number;
+  isWeak: boolean;
 };
 
 export type ActionResult = {
@@ -23,7 +24,8 @@ async function assertWriter() {
 }
 
 /**
- * 連続タップされた複数問の変更を1回のリクエストでまとめてDBへ反映する
+ * 複数問の周回数・苦手フラグを1回のバッチでDBへ反映する
+ * laps <= 0 の問題はレコードを削除（未完了扱い）にする
  */
 export async function syncProblemBatch(
   changes: ProblemChange[],
@@ -34,57 +36,69 @@ export async function syncProblemBatch(
     const user = await assertWriter();
     const client = db();
 
-    // 同じ (bookId, problemNumber) の重複があれば最後の操作を優先
-    const deduped = new Map<string, ProblemChange>();
+    const deduped: { [key: string]: ProblemChange } = {};
     for (const item of changes) {
       if (!Number.isInteger(item.problemNumber) || item.problemNumber < 1) continue;
-      deduped.set(`${item.bookId}:${item.problemNumber}`, item);
+      deduped[`${item.bookId}:${item.problemNumber}`] = item;
     }
 
-    const toInsert: { user_id: string; book_id: string; problem_number: number }[] = [];
-    const toDeleteByBook = new Map<string, number[]>();
+    const toUpsert: {
+      user_id: string;
+      book_id: string;
+      problem_number: number;
+      laps: number;
+      is_weak: boolean;
+    }[] = [];
+    const toDeleteByBook: { [bookId: string]: number[] } = {};
 
-    for (const item of deduped.values()) {
-      if (item.completed) {
-        toInsert.push({
+    for (const item of Object.values(deduped)) {
+      const safeLaps = Math.max(0, Math.floor(item.laps));
+      if (safeLaps >= 1) {
+        toUpsert.push({
           user_id: user.id,
           book_id: item.bookId,
           problem_number: item.problemNumber,
+          laps: safeLaps,
+          is_weak: Boolean(item.isWeak),
         });
       } else {
-        const list = toDeleteByBook.get(item.bookId) ?? [];
-        list.push(item.problemNumber);
-        toDeleteByBook.set(item.bookId, list);
+        if (!toDeleteByBook[item.bookId]) {
+          toDeleteByBook[item.bookId] = [];
+        }
+        toDeleteByBook[item.bookId].push(item.problemNumber);
       }
     }
 
-    const tasks: PromiseLike<unknown>[] = [];
-
-    if (toInsert.length > 0) {
-      for (let i = 0; i < toInsert.length; i += 500) {
-        tasks.push(
-          client.from("norma_records").upsert(toInsert.slice(i, i + 500), {
-            onConflict: "user_id,book_id,problem_number",
-            ignoreDuplicates: true,
-          }),
-        );
+    for (let i = 0; i < toUpsert.length; i += 500) {
+      const { error } = await client
+        .from("norma_records")
+        .upsert(toUpsert.slice(i, i + 500), {
+          onConflict: "user_id,book_id,problem_number",
+        });
+      if (error) {
+        if (error.message.includes("laps") || error.message.includes("is_weak")) {
+          return {
+            error:
+              "データベースに列が追加されていません。SupabaseのSQL EditorでSTEP 1のSQLを実行してください。",
+          };
+        }
+        return { error: `記録の保存に失敗しました: ${error.message}` };
       }
     }
 
-    for (const [bookId, numbers] of toDeleteByBook.entries()) {
+    for (const [bookId, numbers] of Object.entries(toDeleteByBook)) {
       for (let i = 0; i < numbers.length; i += 500) {
-        tasks.push(
-          client
-            .from("norma_records")
-            .delete()
-            .eq("user_id", user.id)
-            .eq("book_id", bookId)
-            .in("problem_number", numbers.slice(i, i + 500)),
-        );
+        const { error } = await client
+          .from("norma_records")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("book_id", bookId)
+          .in("problem_number", numbers.slice(i, i + 500));
+        if (error) {
+          return { error: `解除の保存に失敗しました: ${error.message}` };
+        }
       }
     }
-
-    await Promise.all(tasks);
 
     revalidatePath("/home");
     return { error: null };
@@ -95,13 +109,6 @@ export async function syncProblemBatch(
   }
 }
 
-export async function toggleProblem(
-  bookId: string,
-  problemNumber: number,
-): Promise<ActionResult> {
-  return syncProblemBatch([{ bookId, problemNumber, completed: true }]);
-}
-
 export async function setRange(
   bookId: string,
   from: number,
@@ -109,44 +116,19 @@ export async function setRange(
   completed: boolean,
   totalProblems: number,
 ): Promise<ActionResult> {
-  try {
-    const user = await assertWriter();
-    const start = Math.max(1, Math.min(from, to));
-    const end = Math.min(totalProblems, Math.max(from, to));
-    if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
-      return { error: "範囲の指定が正しくありません。" };
-    }
-
-    const client = db();
-
-    if (completed) {
-      const rows = Array.from({ length: end - start + 1 }, (_, i) => ({
-        user_id: user.id,
-        book_id: bookId,
-        problem_number: start + i,
-      }));
-      for (let i = 0; i < rows.length; i += 500) {
-        await client.from("norma_records").upsert(rows.slice(i, i + 500), {
-          onConflict: "user_id,book_id,problem_number",
-          ignoreDuplicates: true,
-        });
-      }
-    } else {
-      await client
-        .from("norma_records")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("book_id", bookId)
-        .gte("problem_number", start)
-        .lte("problem_number", end);
-    }
-
-    revalidatePath("/norma");
-    revalidatePath("/home");
-    return { error: null };
-  } catch (error) {
-    return {
-      error: error instanceof Error ? error.message : "一括更新に失敗しました。",
-    };
+  const start = Math.max(1, Math.min(from, to));
+  const end = Math.min(totalProblems, Math.max(from, to));
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
+    return { error: "範囲の指定が正しくありません。" };
   }
+  const changes: ProblemChange[] = [];
+  for (let n = start; n <= end; n++) {
+    changes.push({
+      bookId,
+      problemNumber: n,
+      laps: completed ? 1 : 0,
+      isWeak: false,
+    });
+  }
+  return syncProblemBatch(changes);
 }

@@ -3,22 +3,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   ListChecks,
   MousePointerClick,
+  Repeat,
   RotateCcw,
   Sparkles,
   Target,
   Trophy,
 } from "lucide-react";
-import {
-  setRange,
-  syncProblemBatch,
-  type ProblemChange,
-} from "./actions";
+import { syncProblemBatch, type ProblemChange } from "./actions";
 import { Button } from "@/components/ui/button";
 import { Badge, SectionHeading } from "@/components/ui/primitives";
 import { PageTitle } from "@/components/ui/panel";
@@ -43,32 +41,62 @@ type Props = {
   nowLabel: string;
 };
 
-type CompletedMap = Record<string, Set<number>>;
+type ProblemStatus = {
+  laps: number;
+  isWeak: boolean;
+};
+
+type BookProblemMap = {
+  [problemNumber: number]: ProblemStatus;
+};
+
+type StateMap = {
+  [bookId: string]: BookProblemMap;
+};
+
+type TapMode = "normal" | "lapUp" | "weak";
+type FilterMode = "all" | "weak" | "uncompleted" | "multiLap";
 
 type UndoBatch = {
   bookId: string;
   label: string;
-  previousSet: Set<number>;
+  previousBookMap: BookProblemMap;
   changes: ProblemChange[];
 };
 
-function buildCompletedMap(records: NormaRecord[]): CompletedMap {
-  const map: CompletedMap = {};
+function buildStateMap(records: NormaRecord[]): StateMap {
+  const map: StateMap = {};
   for (const record of records) {
     if (!map[record.book_id]) {
-      map[record.book_id] = new Set();
+      map[record.book_id] = {};
     }
-    map[record.book_id].add(record.problem_number);
+    const laps =
+      typeof record.laps === "number" && record.laps >= 1 ? record.laps : 1;
+    map[record.book_id][record.problem_number] = {
+      laps,
+      isWeak: Boolean(record.is_weak),
+    };
   }
   return map;
 }
 
-function findFirstUncompleted(
-  completed: Set<number>,
+function cloneBookMap(src: BookProblemMap | undefined): BookProblemMap {
+  const copy: BookProblemMap = {};
+  if (!src) return copy;
+  for (const [k, v] of Object.entries(src)) {
+    copy[Number(k)] = { laps: v.laps, isWeak: v.isWeak };
+  }
+  return copy;
+}
+
+function findFirstWithLaps(
+  bookMap: BookProblemMap,
   totalProblems: number,
+  targetLaps: number,
 ): number | null {
   for (let n = 1; n <= totalProblems; n++) {
-    if (!completed.has(n)) return n;
+    const laps = bookMap[n]?.laps ?? 0;
+    if (laps === targetLaps) return n;
   }
   return null;
 }
@@ -76,41 +104,46 @@ function findFirstUncompleted(
 export function NormaTabs(props: Props) {
   const router = useRouter();
   const [tab, setTab] = useState("record" as "record" | "ranking");
-  const [completedMap, setCompletedMap] = useState(() =>
-    buildCompletedMap(props.records),
-  );
+  const [stateMap, setStateMap] = useState(() => buildStateMap(props.records));
   const [syncingCount, setSyncingCount] = useState(0);
   const [message, setMessage] = useState(null as string | null);
   const [undoBatch, setUndoBatch] = useState(null as UndoBatch | null);
 
-  const initialPendingOps: Map<string, ProblemChange> = new Map();
-  const pendingOpsRef = useRef(initialPendingOps);
+  const initialPending: { [key: string]: ProblemChange } = {};
+  const pendingOpsRef = useRef(initialPending);
   const timerRef = useRef(null as number | null);
   const dirtyRef = useRef(false);
 
   useEffect(() => {
-    if (pendingOpsRef.current.size === 0 && syncingCount === 0) {
-      setCompletedMap(buildCompletedMap(props.records));
+    if (
+      Object.keys(pendingOpsRef.current).length === 0 &&
+      syncingCount === 0
+    ) {
+      setStateMap(buildStateMap(props.records));
     }
   }, [props.records, syncingCount]);
 
+  // 完了済み問題数（1周以上完了したユニーク問題数）
   const liveTotal = useMemo(() => {
     let sum = 0;
-    for (const set of Object.values(completedMap)) {
-      sum += set.size;
+    for (const bookMap of Object.values(stateMap)) {
+      for (const status of Object.values(bookMap)) {
+        if (status.laps >= 1) sum += 1;
+      }
     }
     return sum;
-  }, [completedMap]);
+  }, [stateMap]);
 
   const flushPending = useCallback(async () => {
     if (timerRef.current) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    if (pendingOpsRef.current.size === 0) return;
+    const entries = Object.entries(pendingOpsRef.current);
+    if (entries.length === 0) return;
 
-    const batch = Array.from(pendingOpsRef.current.values());
-    pendingOpsRef.current.clear();
+    const batch = entries.map(([, val]) => val);
+    pendingOpsRef.current = {};
     dirtyRef.current = true;
 
     setSyncingCount((c) => c + 1);
@@ -119,22 +152,6 @@ export function NormaTabs(props: Props) {
 
     if (res.error) {
       setMessage(res.error);
-      setCompletedMap((prev) => {
-        const next: CompletedMap = {};
-        for (const [k, v] of Object.entries(prev)) {
-          next[k] = new Set(v);
-        }
-        for (const op of batch) {
-          const set: Set<number> = next[op.bookId] ?? new Set();
-          if (op.completed) {
-            set.delete(op.problemNumber);
-          } else {
-            set.add(op.problemNumber);
-          }
-          next[op.bookId] = set;
-        }
-        return next;
-      });
     }
   }, []);
 
@@ -158,138 +175,70 @@ export function NormaTabs(props: Props) {
     }, SYNC_DEBOUNCE_MS);
   }, [flushPending]);
 
-  const handleSetProblemState = useCallback(
-    (bookId: string, problemNumber: number, completed: boolean) => {
-      if (props.isGuest) return;
-      setMessage(null);
-
-      setCompletedMap((prev) => {
-        const currentSet: Set<number> = prev[bookId] ?? new Set();
-        if (currentSet.has(problemNumber) === completed) return prev;
-        const nextSet = new Set(currentSet);
-        if (completed) {
-          nextSet.add(problemNumber);
-        } else {
-          nextSet.delete(problemNumber);
-        }
-
-        pendingOpsRef.current.set(`${bookId}:${problemNumber}`, {
-          bookId,
-          problemNumber,
-          completed,
-        });
-
-        return { ...prev, [bookId]: nextSet };
-      });
-
-      scheduleFlush();
-    },
-    [props.isGuest, scheduleFlush],
-  );
-
-  const handleToggleProblem = useCallback(
-    (bookId: string, problemNumber: number) => {
-      if (props.isGuest) return;
-      setMessage(null);
-
-      setCompletedMap((prev) => {
-        const currentSet: Set<number> = prev[bookId] ?? new Set();
-        const nextSet = new Set(currentSet);
-        const nextCompleted = !nextSet.has(problemNumber);
-        if (nextCompleted) {
-          nextSet.add(problemNumber);
-        } else {
-          nextSet.delete(problemNumber);
-        }
-
-        pendingOpsRef.current.set(`${bookId}:${problemNumber}`, {
-          bookId,
-          problemNumber,
-          completed: nextCompleted,
-        });
-
-        return { ...prev, [bookId]: nextSet };
-      });
-
-      scheduleFlush();
-    },
-    [props.isGuest, scheduleFlush],
-  );
-
-  const handleSetRange = useCallback(
-    async (
+  const applyChanges = useCallback(
+    (
       bookId: string,
-      from: number,
-      to: number,
-      completed: boolean,
-      totalProblems: number,
+      changes: ProblemChange[],
+      undoLabel?: string,
+      immediate = false,
     ) => {
-      if (props.isGuest) return;
+      if (props.isGuest || changes.length === 0) return;
       setMessage(null);
 
-      const start = Math.max(1, Math.min(from, to));
-      const end = Math.min(totalProblems, Math.max(from, to));
-      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
-        setMessage("範囲の指定が正しくありません。");
-        return;
-      }
+      setStateMap((prev) => {
+        const currentBookMap = prev[bookId] ?? {};
+        const snapshot = undoLabel ? cloneBookMap(currentBookMap) : null;
+        const nextBookMap = cloneBookMap(currentBookMap);
+        const reverseChanges: ProblemChange[] = [];
 
-      for (const key of Array.from(pendingOpsRef.current.keys())) {
-        if (key.startsWith(`${bookId}:`)) {
-          pendingOpsRef.current.delete(key);
-        }
-      }
-
-      let snapshotBefore: Set<number> | null = null;
-      const undoChanges: ProblemChange[] = [];
-
-      setCompletedMap((prev) => {
-        const currentSet: Set<number> = prev[bookId] ?? new Set();
-        snapshotBefore = new Set(currentSet);
-        const nextSet = new Set(currentSet);
-        for (let n = start; n <= end; n++) {
-          const wasCompleted = currentSet.has(n);
-          if (wasCompleted !== completed) {
-            undoChanges.push({
+        for (const ch of changes) {
+          const prevStatus = currentBookMap[ch.problemNumber] ?? {
+            laps: 0,
+            isWeak: false,
+          };
+          if (
+            prevStatus.laps !== ch.laps ||
+            prevStatus.isWeak !== ch.isWeak
+          ) {
+            reverseChanges.push({
               bookId,
-              problemNumber: n,
-              completed: wasCompleted,
+              problemNumber: ch.problemNumber,
+              laps: prevStatus.laps,
+              isWeak: prevStatus.isWeak,
             });
           }
-          if (completed) {
-            nextSet.add(n);
+
+          if (ch.laps >= 1) {
+            nextBookMap[ch.problemNumber] = {
+              laps: ch.laps,
+              isWeak: ch.isWeak,
+            };
           } else {
-            nextSet.delete(n);
+            delete nextBookMap[ch.problemNumber];
           }
+
+          pendingOpsRef.current[`${bookId}:${ch.problemNumber}`] = ch;
         }
-        return { ...prev, [bookId]: nextSet };
+
+        if (snapshot && undoLabel && reverseChanges.length > 0) {
+          setUndoBatch({
+            bookId,
+            label: undoLabel,
+            previousBookMap: snapshot,
+            changes: reverseChanges,
+          });
+        }
+
+        return { ...prev, [bookId]: nextBookMap };
       });
 
-      if (snapshotBefore && undoChanges.length > 0) {
-        const rangeLabel = start === end ? `${start}番` : `${start}〜${end}番`;
-        setUndoBatch({
-          bookId,
-          label: `${rangeLabel}を${completed ? "完了" : "解除"}しました`,
-          previousSet: snapshotBefore,
-          changes: undoChanges,
-        });
-      }
-
-      dirtyRef.current = true;
-      setSyncingCount((c) => c + 1);
-      const res = await setRange(bookId, start, end, completed, totalProblems);
-      setSyncingCount((c) => Math.max(0, c - 1));
-
-      if (res.error) {
-        setMessage(res.error);
-        setUndoBatch(null);
-        if (snapshotBefore) {
-          const restore = snapshotBefore;
-          setCompletedMap((prev) => ({ ...prev, [bookId]: restore }));
-        }
+      if (immediate) {
+        void flushPending();
+      } else {
+        scheduleFlush();
       }
     },
-    [props.isGuest],
+    [props.isGuest, flushPending, scheduleFlush],
   );
 
   const handleUndo = useCallback(() => {
@@ -298,13 +247,13 @@ export function NormaTabs(props: Props) {
     setUndoBatch(null);
     setMessage(null);
 
-    setCompletedMap((prev) => ({
+    setStateMap((prev) => ({
       ...prev,
-      [target.bookId]: new Set(target.previousSet),
+      [target.bookId]: cloneBookMap(target.previousBookMap),
     }));
 
-    for (const change of target.changes) {
-      pendingOpsRef.current.set(`${change.bookId}:${change.problemNumber}`, change);
+    for (const ch of target.changes) {
+      pendingOpsRef.current[`${ch.bookId}:${ch.problemNumber}`] = ch;
     }
     void flushPending();
   }, [undoBatch, props.isGuest, flushPending]);
@@ -356,7 +305,7 @@ export function NormaTabs(props: Props) {
       {tab === "record" ? (
         <RecordPanel
           books={props.books}
-          completedMap={completedMap}
+          stateMap={stateMap}
           quota={props.quota}
           liveTotal={liveTotal}
           isGuest={props.isGuest}
@@ -365,9 +314,7 @@ export function NormaTabs(props: Props) {
           undoBatch={undoBatch}
           onDismissUndo={() => setUndoBatch(null)}
           onUndo={handleUndo}
-          onToggleProblem={handleToggleProblem}
-          onSetProblemState={handleSetProblemState}
-          onSetRange={handleSetRange}
+          onApplyChanges={applyChanges}
         />
       ) : (
         <RankingPanel {...props} liveTotal={liveTotal} />
@@ -411,7 +358,7 @@ function TabButton({
 
 function RecordPanel({
   books,
-  completedMap,
+  stateMap,
   quota,
   liveTotal,
   isGuest,
@@ -420,12 +367,10 @@ function RecordPanel({
   undoBatch,
   onDismissUndo,
   onUndo,
-  onToggleProblem,
-  onSetProblemState,
-  onSetRange,
+  onApplyChanges,
 }: {
   books: NormaBook[];
-  completedMap: CompletedMap;
+  stateMap: StateMap;
   quota: number;
   liveTotal: number;
   isGuest: boolean;
@@ -434,17 +379,16 @@ function RecordPanel({
   undoBatch: UndoBatch | null;
   onDismissUndo: () => void;
   onUndo: () => void;
-  onToggleProblem: (bookId: string, problemNumber: number) => void;
-  onSetProblemState: (bookId: string, problemNumber: number, completed: boolean) => void;
-  onSetRange: (
+  onApplyChanges: (
     bookId: string,
-    from: number,
-    to: number,
-    completed: boolean,
-    totalProblems: number,
-  ) => Promise<void>;
+    changes: ProblemChange[],
+    undoLabel?: string,
+    immediate?: boolean,
+  ) => void;
 }) {
   const [bookId, setBookId] = useState(() => books[0]?.id ?? "");
+  const [tapMode, setTapMode] = useState("normal" as TapMode);
+  const [filterMode, setFilterMode] = useState("all" as FilterMode);
   const [rangeFrom, setRangeFrom] = useState("1");
   const [rangeTo, setRangeTo] = useState("5");
   const [page, setPage] = useState(0);
@@ -453,13 +397,7 @@ function RecordPanel({
   const [showManualRange, setShowManualRange] = useState(false);
 
   const initializedBookRef = useRef(false);
-  const dragRef = useRef({
-    active: false,
-    targetState: true,
-    visited: new Set() as Set<number>,
-  });
 
-  // 初回マウント時に前回使っていた参考書を復元し、未完了問題の先頭ページへ移動
   useEffect(() => {
     if (initializedBookRef.current || books.length === 0) return;
     initializedBookRef.current = true;
@@ -472,42 +410,52 @@ function RecordPanel({
         if (found) targetBook = found;
       }
     } catch {
-      // localStorage が使えない環境は無視
+      // ignore
     }
 
     setBookId(targetBook.id);
-    const set: Set<number> = completedMap[targetBook.id] ?? new Set();
-    const firstNext = findFirstUncompleted(set, targetBook.total_problems) ?? 1;
-    const targetPage = Math.floor((firstNext - 1) / PAGE_SIZE);
-    setPage(targetPage);
+    const bMap = stateMap[targetBook.id] ?? {};
+    const firstNext = findFirstWithLaps(bMap, targetBook.total_problems, 0) ?? 1;
+    setPage(Math.floor((firstNext - 1) / PAGE_SIZE));
     setRangeFrom(String(firstNext));
     setRangeTo(String(Math.min(targetBook.total_problems, firstNext + 4)));
-  }, [books, completedMap]);
-
-  useEffect(() => {
-    const stopDrag = () => {
-      dragRef.current.active = false;
-      dragRef.current.visited.clear();
-    };
-    window.addEventListener("pointerup", stopDrag);
-    window.addEventListener("pointercancel", stopDrag);
-    return () => {
-      window.removeEventListener("pointerup", stopDrag);
-      window.removeEventListener("pointercancel", stopDrag);
-    };
-  }, []);
+  }, [books, stateMap]);
 
   const book = books.find((item) => item.id === bookId) ?? books[0];
-  const completed: Set<number> = completedMap[book?.id ?? ""] ?? new Set();
+  const bookMap: BookProblemMap = stateMap[book?.id ?? ""] ?? {};
 
   if (!book) {
     return <p className="text-sm text-gray-500">参考書データが未登録です。</p>;
   }
 
-  const done = completed.size;
-  const pct = Math.round((done / book.total_problems) * 100);
-  const firstUncompleted = findFirstUncompleted(completed, book.total_problems);
+  // 参考書内の統計を計算
+  let doneCount = 0;
+  let lap1OnlyCount = 0;
+  let multiLapCount = 0;
+  let weakCount = 0;
+  const weakPages = new Set<number>();
+
+  for (let n = 1; n <= book.total_problems; n++) {
+    const st = bookMap[n];
+    if (!st) continue;
+    if (st.laps >= 1) doneCount += 1;
+    if (st.laps === 1) lap1OnlyCount += 1;
+    if (st.laps >= 2) multiLapCount += 1;
+    if (st.isWeak) {
+      weakCount += 1;
+      weakPages.add(Math.floor((n - 1) / PAGE_SIZE));
+    }
+  }
+
+  const pct = Math.round((doneCount / book.total_problems) * 100);
   const remainingToQuota = Math.max(0, quota - liveTotal);
+
+  // 「+1周」モードのときは1周済みの先頭、それ以外は未完了(0周)の先頭をターゲットにする
+  const targetStartNum =
+    tapMode === "lapUp"
+      ? findFirstWithLaps(bookMap, book.total_problems, 1) ??
+        findFirstWithLaps(bookMap, book.total_problems, 0)
+      : findFirstWithLaps(bookMap, book.total_problems, 0);
 
   const pageCount = Math.ceil(book.total_problems / PAGE_SIZE);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
@@ -526,13 +474,14 @@ function RecordPanel({
     setBookId(nextBookId);
     setTwoTapMode(false);
     setTwoTapStart(null);
+    setFilterMode("all");
     onDismissUndo();
     saveLastBook(nextBookId);
 
     const nextBook = books.find((b) => b.id === nextBookId);
     if (nextBook) {
-      const set: Set<number> = completedMap[nextBook.id] ?? new Set();
-      const nextNum = findFirstUncompleted(set, nextBook.total_problems) ?? 1;
+      const bMap = stateMap[nextBook.id] ?? {};
+      const nextNum = findFirstWithLaps(bMap, nextBook.total_problems, 0) ?? 1;
       setPage(Math.floor((nextNum - 1) / PAGE_SIZE));
       setRangeFrom(String(nextNum));
       setRangeTo(String(Math.min(nextBook.total_problems, nextNum + 4)));
@@ -541,12 +490,77 @@ function RecordPanel({
     }
   };
 
-  const handleQuickComplete = async (count: number) => {
-    if (!firstUncompleted || isGuest) return;
-    const to = Math.min(book.total_problems, firstUncompleted + count - 1);
+  const buildRangeChanges = (
+    from: number,
+    to: number,
+    modeOverride?: "complete" | "uncomplete" | "lapUp" | "weakOn" | "weakOff",
+  ): ProblemChange[] => {
+    const s = Math.max(1, Math.min(from, to));
+    const e = Math.min(book.total_problems, Math.max(from, to));
+    const changes: ProblemChange[] = [];
+
+    for (let n = s; n <= e; n++) {
+      const cur = bookMap[n] ?? { laps: 0, isWeak: false };
+      if (modeOverride === "uncomplete") {
+        changes.push({ bookId: book.id, problemNumber: n, laps: 0, isWeak: false });
+      } else if (modeOverride === "complete") {
+        changes.push({
+          bookId: book.id,
+          problemNumber: n,
+          laps: Math.max(1, cur.laps),
+          isWeak: cur.isWeak,
+        });
+      } else if (modeOverride === "lapUp" || tapMode === "lapUp") {
+        changes.push({
+          bookId: book.id,
+          problemNumber: n,
+          laps: cur.laps + 1,
+          isWeak: cur.isWeak,
+        });
+      } else if (modeOverride === "weakOn" || tapMode === "weak") {
+        changes.push({
+          bookId: book.id,
+          problemNumber: n,
+          laps: Math.max(1, cur.laps),
+          isWeak: true,
+        });
+      } else if (modeOverride === "weakOff") {
+        changes.push({
+          bookId: book.id,
+          problemNumber: n,
+          laps: cur.laps,
+          isWeak: false,
+        });
+      } else {
+        changes.push({
+          bookId: book.id,
+          problemNumber: n,
+          laps: Math.max(1, cur.laps),
+          isWeak: cur.isWeak,
+        });
+      }
+    }
+    return changes;
+  };
+
+  const handleQuickStep = (count: number) => {
+    if (!targetStartNum || isGuest) return;
+    const to = Math.min(book.total_problems, targetStartNum + count - 1);
     saveLastBook(book.id);
 
-    await onSetRange(book.id, firstUncompleted, to, true, book.total_problems);
+    const isLap2Mode = tapMode === "lapUp";
+    const changes = buildRangeChanges(
+      targetStartNum,
+      to,
+      isLap2Mode ? "lapUp" : "complete",
+    );
+    const labelRange =
+      targetStartNum === to ? `#${targetStartNum}` : `#${targetStartNum}〜${to}`;
+    const label = isLap2Mode
+      ? `${labelRange}の周回数を +1周 しました`
+      : `${labelRange}を完了にしました`;
+
+    onApplyChanges(book.id, changes, label, true);
 
     const nextAfter = to + 1;
     if (nextAfter <= book.total_problems) {
@@ -560,6 +574,7 @@ function RecordPanel({
     if (isGuest) return;
     saveLastBook(book.id);
 
+    // 2タップ範囲指定モード中
     if (twoTapMode) {
       if (twoTapStart === null) {
         setTwoTapStart(number);
@@ -568,36 +583,64 @@ function RecordPanel({
         const to = Math.max(twoTapStart, number);
         setTwoTapStart(null);
         setTwoTapMode(false);
-        void onSetRange(book.id, from, to, true, book.total_problems);
+        const changes = buildRangeChanges(from, to);
+        const labelRange = from === to ? `#${from}` : `#${from}〜${to}`;
+        const actionDesc =
+          tapMode === "lapUp"
+            ? "の周回数を +1周 しました"
+            : tapMode === "weak"
+              ? "を苦手登録しました"
+              : "を完了にしました";
+        onApplyChanges(book.id, changes, `${labelRange}${actionDesc}`, true);
       }
       return;
     }
 
-    onToggleProblem(book.id, number);
-  };
+    const cur = bookMap[number] ?? { laps: 0, isWeak: false };
 
-  const handleGridMouseDown = (
-    event: React.MouseEvent<HTMLButtonElement>,
-    number: number,
-  ) => {
-    if (isGuest || twoTapMode || event.button !== 0) return;
-    dragRef.current = {
-      active: true,
-      targetState: !completed.has(number),
-      visited: new Set([number]),
-    };
-  };
+    if (tapMode === "lapUp") {
+      // 周回アップモード: タップごとに 1周 → 2周 → 3周...
+      onApplyChanges(book.id, [
+        {
+          bookId: book.id,
+          problemNumber: number,
+          laps: cur.laps + 1,
+          isWeak: cur.isWeak,
+        },
+      ]);
+      return;
+    }
 
-  const handleGridMouseEnter = (number: number) => {
-    if (!dragRef.current.active || isGuest || twoTapMode) return;
-    if (dragRef.current.visited.has(number)) return;
-    dragRef.current.visited.add(number);
-    onSetProblemState(book.id, number, dragRef.current.targetState);
+    if (tapMode === "weak") {
+      // 苦手マークモード: 苦手 ON/OFF を切り替え（未完了なら1周完了にして苦手ON）
+      const nextWeak = !cur.isWeak;
+      const nextLaps = nextWeak ? Math.max(1, cur.laps) : cur.laps;
+      onApplyChanges(book.id, [
+        {
+          bookId: book.id,
+          problemNumber: number,
+          laps: nextLaps,
+          isWeak: nextWeak,
+        },
+      ]);
+      return;
+    }
+
+    // 通常モード: 未完了 → 1周完了 / 完了済み → 未完了に解除
+    if (cur.laps >= 1) {
+      onApplyChanges(book.id, [
+        { bookId: book.id, problemNumber: number, laps: 0, isWeak: false },
+      ]);
+    } else {
+      onApplyChanges(book.id, [
+        { bookId: book.id, problemNumber: number, laps: 1, isWeak: false },
+      ]);
+    }
   };
 
   return (
     <div className="space-y-4">
-      {/* 参考書選択 ＆ 進捗サマリー */}
+      {/* 参考書選択 ＆ 周回・苦手サマリー */}
       <div className="space-y-2.5 rounded-xl border border-gray-200 bg-white p-3.5 shadow-md">
         <Select
           value={book.id}
@@ -605,10 +648,22 @@ function RecordPanel({
           aria-label="参考書を選択"
         >
           {books.map((item) => {
-            const itemDone = (completedMap[item.id] ?? new Set()).size;
+            const bMap = stateMap[item.id] ?? {};
+            let itemDone = 0;
+            let itemMulti = 0;
+            let itemWeak = 0;
+            for (const st of Object.values(bMap)) {
+              if (st.laps >= 1) itemDone += 1;
+              if (st.laps >= 2) itemMulti += 1;
+              if (st.isWeak) itemWeak += 1;
+            }
+            const extra: string[] = [];
+            if (itemMulti > 0) extra.push(`2周+${itemMulti}`);
+            if (itemWeak > 0) extra.push(`苦手${itemWeak}`);
             return (
               <option key={item.id} value={item.id}>
-                {item.title}（{itemDone}/{item.total_problems}題）
+                {item.title}（{itemDone}/{item.total_problems}題
+                {extra.length > 0 ? ` · ${extra.join(" / ")}` : ""}）
               </option>
             );
           })}
@@ -617,7 +672,7 @@ function RecordPanel({
         <div className="flex items-center justify-between gap-3 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2.5">
           <div className="min-w-0">
             <p className="text-sm font-bold text-gray-900">
-              <span className="tabular text-xl">{done}</span>
+              <span className="tabular text-xl">{doneCount}</span>
               <span className="text-xs font-bold text-gray-500">
                 {" "}
                 / {book.total_problems} 題
@@ -645,6 +700,43 @@ function RecordPanel({
           </div>
         </div>
 
+        {/* 1周目 / 2周目+ / 苦手 の内訳バッジ */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700 ring-1 ring-blue-200">
+            1周のみ {lap1OnlyCount}題
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              setFilterMode((m) => (m === "multiLap" ? "all" : "multiLap"))
+            }
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold ring-1 transition-colors",
+              filterMode === "multiLap"
+                ? "bg-emerald-600 text-white ring-emerald-600"
+                : "bg-emerald-50 text-emerald-700 ring-emerald-200 hover:bg-emerald-100",
+            )}
+          >
+            <Repeat className="size-3" strokeWidth={2.3} />
+            2周目+ {multiLapCount}題
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setFilterMode((m) => (m === "weak" ? "all" : "weak"))
+            }
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold ring-1 transition-colors",
+              filterMode === "weak"
+                ? "bg-amber-500 text-white ring-amber-500"
+                : "bg-amber-50 text-amber-800 ring-amber-300 hover:bg-amber-100",
+            )}
+          >
+            <AlertTriangle className="size-3" strokeWidth={2.3} />
+            苦手 {weakCount}題
+          </button>
+        </div>
+
         <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
           <div
             className="h-full rounded-full bg-gradient-to-r from-blue-600 to-blue-500 transition-[width] duration-200"
@@ -653,24 +745,91 @@ function RecordPanel({
         </div>
       </div>
 
-      {/* ワンタップ連続記録 ＆ 範囲一括操作 */}
+      {/* タップ操作モード切替 ＆ ワンタップ連続記録 */}
       {!isGuest ? (
         <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3.5 shadow-md">
-          {firstUncompleted !== null ? (
-            <div className="space-y-2">
+          <div>
+            <p className="mb-1.5 text-[11px] font-bold text-gray-500">
+              タップしたときの動作を選択
+            </p>
+            <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-gray-100 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setTapMode("normal");
+                  setTwoTapMode(false);
+                  setTwoTapStart(null);
+                }}
+                className={cn(
+                  "flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md text-xs font-bold transition-all",
+                  tapMode === "normal"
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900",
+                )}
+              >
+                <Check className="size-3.5" strokeWidth={2.5} />
+                1周完了/解除
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTapMode("lapUp");
+                  setTwoTapMode(false);
+                  setTwoTapStart(null);
+                }}
+                className={cn(
+                  "flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md text-xs font-bold transition-all",
+                  tapMode === "lapUp"
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900",
+                )}
+              >
+                <Repeat className="size-3.5" strokeWidth={2.5} />
+                +1周する
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTapMode("weak");
+                  setTwoTapMode(false);
+                  setTwoTapStart(null);
+                }}
+                className={cn(
+                  "flex h-9 cursor-pointer items-center justify-center gap-1 rounded-md text-xs font-bold transition-all",
+                  tapMode === "weak"
+                    ? "bg-amber-500 text-white shadow-sm"
+                    : "text-gray-600 hover:text-gray-900",
+                )}
+              >
+                <AlertTriangle className="size-3.5" strokeWidth={2.5} />
+                苦手マーク
+              </button>
+            </div>
+          </div>
+
+          {tapMode !== "weak" && targetStartNum !== null ? (
+            <div className="space-y-2 border-t border-gray-100 pt-2.5">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gray-800">
-                  <Sparkles className="size-3.5 text-blue-600" strokeWidth={2.3} />
-                  前回の続きからワンタップ完了
+                  <Sparkles
+                    className={cn(
+                      "size-3.5",
+                      tapMode === "lapUp" ? "text-emerald-600" : "text-blue-600",
+                    )}
+                    strokeWidth={2.3}
+                  />
+                  {tapMode === "lapUp"
+                    ? "2周目の続きからワンタップ追加"
+                    : "前回の続きからワンタップ完了"}
                 </span>
                 <button
                   type="button"
                   onClick={() => {
-                    setPage(Math.floor((firstUncompleted - 1) / PAGE_SIZE));
+                    setPage(Math.floor((targetStartNum - 1) / PAGE_SIZE));
                   }}
                   className="cursor-pointer text-[11px] font-bold text-blue-600 hover:underline"
                 >
-                  #{firstUncompleted}へ移動
+                  #{targetStartNum}へ移動
                 </button>
               </div>
 
@@ -678,34 +837,41 @@ function RecordPanel({
                 {[1, 3, 5].map((step) => {
                   const toNum = Math.min(
                     book.total_problems,
-                    firstUncompleted + step - 1,
+                    targetStartNum + step - 1,
                   );
-                  const actualCount = toNum - firstUncompleted + 1;
+                  const actualCount = toNum - targetStartNum + 1;
+                  const isLap2 = tapMode === "lapUp";
                   return (
                     <button
                       key={step}
                       type="button"
-                      onClick={() => void handleQuickComplete(step)}
-                      className="flex cursor-pointer touch-manipulation flex-col items-center justify-center rounded-lg border border-blue-200 bg-blue-50/80 px-2 py-2.5 text-center transition-all hover:border-blue-500 hover:bg-blue-100 active:scale-95"
+                      onClick={() => handleQuickStep(step)}
+                      className={cn(
+                        "flex cursor-pointer touch-manipulation flex-col items-center justify-center rounded-lg border px-2 py-2 text-center transition-all active:scale-95",
+                        isLap2
+                          ? "border-emerald-200 bg-emerald-50/80 hover:border-emerald-500 hover:bg-emerald-100"
+                          : "border-blue-200 bg-blue-50/80 hover:border-blue-500 hover:bg-blue-100",
+                      )}
                     >
-                      <span className="text-xs font-extrabold text-blue-700">
-                        +{actualCount}問完了
+                      <span
+                        className={cn(
+                          "text-xs font-extrabold",
+                          isLap2 ? "text-emerald-700" : "text-blue-700",
+                        )}
+                      >
+                        {isLap2 ? `+${actualCount}問を+1周` : `+${actualCount}問完了`}
                       </span>
                       <span className="tabular mt-0.5 text-[10px] font-bold text-gray-600">
-                        {firstUncompleted === toNum
-                          ? `#${firstUncompleted}`
-                          : `#${firstUncompleted}–${toNum}`}
+                        {targetStartNum === toNum
+                          ? `#${targetStartNum}`
+                          : `#${targetStartNum}–${toNum}`}
                       </span>
                     </button>
                   );
                 })}
               </div>
             </div>
-          ) : (
-            <p className="rounded-lg bg-emerald-50 px-3 py-2 text-center text-xs font-bold text-emerald-700">
-              この参考書は全問完了しています！
-            </p>
-          )}
+          ) : null}
 
           {/* 2タップ範囲選択 ＆ 数値範囲指定の切り替えバー */}
           <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-2.5">
@@ -727,7 +893,11 @@ function RecordPanel({
                 ? twoTapStart === null
                   ? "開始番号をタップ…"
                   : `#${twoTapStart} から終了番号をタップ…`
-                : "2タップで範囲完了"}
+                : tapMode === "lapUp"
+                  ? "2タップで範囲+1周"
+                  : tapMode === "weak"
+                    ? "2タップで範囲苦手登録"
+                    : "2タップで範囲完了"}
             </button>
 
             <button
@@ -746,65 +916,76 @@ function RecordPanel({
           </div>
 
           {showManualRange ? (
-            <div className="flex items-end gap-2 pt-1">
-              <div className="flex-1">
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={book.total_problems}
-                  value={rangeFrom}
-                  onChange={(event) => setRangeFrom(event.target.value)}
-                  aria-label="開始番号"
-                  className="h-9 text-center tabular"
-                />
+            <div className="space-y-2 pt-1">
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={book.total_problems}
+                    value={rangeFrom}
+                    onChange={(event) => setRangeFrom(event.target.value)}
+                    aria-label="開始番号"
+                    className="h-9 text-center tabular"
+                  />
+                </div>
+                <span className="pb-2 text-xs text-gray-500">〜</span>
+                <div className="flex-1">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={book.total_problems}
+                    value={rangeTo}
+                    onChange={(event) => setRangeTo(event.target.value)}
+                    aria-label="終了番号"
+                    className="h-9 text-center tabular"
+                  />
+                </div>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="h-9 shrink-0"
+                  onClick={() => {
+                    const f = Number(rangeFrom);
+                    const t = Number(rangeTo);
+                    if (!Number.isFinite(f) || !Number.isFinite(t)) return;
+                    const s = Math.max(1, Math.min(f, t));
+                    const e = Math.min(book.total_problems, Math.max(f, t));
+                    const changes = buildRangeChanges(s, e);
+                    onApplyChanges(
+                      book.id,
+                      changes,
+                      `${s}〜${e}番を一括更新しました`,
+                      true,
+                    );
+                  }}
+                >
+                  実行
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-9 shrink-0 px-3"
+                  onClick={() => {
+                    const f = Number(rangeFrom);
+                    const t = Number(rangeTo);
+                    if (!Number.isFinite(f) || !Number.isFinite(t)) return;
+                    const s = Math.max(1, Math.min(f, t));
+                    const e = Math.min(book.total_problems, Math.max(f, t));
+                    const changes = buildRangeChanges(s, e, "uncomplete");
+                    onApplyChanges(
+                      book.id,
+                      changes,
+                      `${s}〜${e}番を未完了に戻しました`,
+                      true,
+                    );
+                  }}
+                >
+                  解除
+                </Button>
               </div>
-              <span className="pb-2 text-xs text-gray-500">〜</span>
-              <div className="flex-1">
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={book.total_problems}
-                  value={rangeTo}
-                  onChange={(event) => setRangeTo(event.target.value)}
-                  aria-label="終了番号"
-                  className="h-9 text-center tabular"
-                />
-              </div>
-              <Button
-                variant="primary"
-                size="sm"
-                className="h-9 shrink-0"
-                onClick={() =>
-                  void onSetRange(
-                    book.id,
-                    Number(rangeFrom),
-                    Number(rangeTo),
-                    true,
-                    book.total_problems,
-                  )
-                }
-              >
-                完了
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="h-9 shrink-0 px-3"
-                aria-label="範囲のチェックを外す"
-                onClick={() =>
-                  void onSetRange(
-                    book.id,
-                    Number(rangeFrom),
-                    Number(rangeTo),
-                    false,
-                    book.total_problems,
-                  )
-                }
-              >
-                解除
-              </Button>
             </div>
           ) : null}
 
@@ -834,7 +1015,7 @@ function RecordPanel({
         </p>
       )}
 
-      {/* 問題番号グリッド */}
+      {/* 問題番号グリッド（周回数色分け ＋ 苦手強調 ＋ フィルタ） */}
       <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3.5 shadow-md">
         <div className="flex items-end justify-between gap-3">
           <SectionHeading
@@ -842,7 +1023,11 @@ function RecordPanel({
             description={
               twoTapMode
                 ? "開始番号と終了番号を2つタップしてください"
-                : "タップで完了 / 解除（青枠が次の未完了問題）"
+                : tapMode === "lapUp"
+                  ? "タップするたびに 1周 → 2周 → 3周 と増えます"
+                  : tapMode === "weak"
+                    ? "タップで「苦」マークの ON / OFF を切り替えます"
+                    : "色で周回数、オレンジ枠「苦」で苦手が一目でわかります"
             }
           />
           {pageCount > 1 ? (
@@ -872,37 +1057,136 @@ function RecordPanel({
           ) : null}
         </div>
 
+        {/* 絞り込みチップ ＆ 凡例 */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-gray-100 py-2">
+          <div className="flex flex-wrap items-center gap-1">
+            {[
+              { id: "all", label: "すべて" },
+              { id: "weak", label: `苦手のみ (${weakCount})` },
+              { id: "uncompleted", label: "未完了" },
+              { id: "multiLap", label: `2周+ (${multiLapCount})` },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setFilterMode(item.id as FilterMode)}
+                className={cn(
+                  "cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors",
+                  filterMode === item.id
+                    ? "bg-gray-900 text-white"
+                    : "bg-gray-100 text-gray-600 hover:bg-gray-200",
+                )}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 text-[10px] font-bold text-gray-500">
+            <span className="inline-flex items-center gap-1">
+              <span className="size-2.5 rounded-xs bg-blue-600" />
+              1周
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="size-2.5 rounded-xs bg-emerald-600" />
+              2周
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="size-2.5 rounded-xs bg-violet-600" />
+              3周+
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-flex size-3 items-center justify-center rounded-xs bg-amber-500 text-[8px] text-white">
+                苦
+              </span>
+              苦手
+            </span>
+          </div>
+        </div>
+
+        {/* 苦手フィルタ中、他ページに苦手がある場合のジャンプ案内 */}
+        {filterMode === "weak" && pageCount > 1 && weakPages.size > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900">
+            <span>苦手があるページ:</span>
+            {Array.from(weakPages)
+              .sort((a, b) => a - b)
+              .map((pIdx) => {
+                const pStart = pIdx * PAGE_SIZE + 1;
+                const pEnd = Math.min(book.total_problems, (pIdx + 1) * PAGE_SIZE);
+                return (
+                  <button
+                    key={pIdx}
+                    type="button"
+                    onClick={() => setPage(pIdx)}
+                    className={cn(
+                      "cursor-pointer rounded px-2 py-0.5 tabular",
+                      pIdx === currentPage
+                        ? "bg-amber-500 text-white"
+                        : "bg-white text-amber-800 ring-1 ring-amber-300 hover:bg-amber-100",
+                    )}
+                  >
+                    {pStart}–{pEnd}
+                  </button>
+                );
+              })}
+          </div>
+        ) : null}
+
         <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
           {Array.from({ length: end - start + 1 }, (_, index) => {
             const number = start + index;
-            const isDone = completed.has(number);
-            const isNext = number === firstUncompleted;
+            const status = bookMap[number];
+            const laps = status?.laps ?? 0;
+            const isWeak = Boolean(status?.isWeak);
+            const isNext = number === targetStartNum && tapMode !== "weak";
             const isTwoTapAnchor = twoTapMode && twoTapStart === number;
+
+            const dimmed =
+              (filterMode === "weak" && !isWeak) ||
+              (filterMode === "uncompleted" && laps >= 1) ||
+              (filterMode === "multiLap" && laps < 2);
 
             return (
               <button
                 key={number}
                 type="button"
                 disabled={isGuest}
-                aria-pressed={isDone}
-                aria-label={`第${number}問 ${isDone ? "完了" : "未完了"}`}
+                aria-pressed={laps >= 1}
+                aria-label={`第${number}問 ${laps}周${isWeak ? " 苦手" : ""}`}
                 onClick={() => handleProblemClick(number)}
-                onMouseDown={(event) => handleGridMouseDown(event, number)}
-                onMouseEnter={() => handleGridMouseEnter(number)}
                 className={cn(
-                  "tabular relative flex h-9 cursor-pointer touch-manipulation select-none items-center justify-center rounded-md border text-[11px] font-bold transition-transform active:scale-95",
+                  "tabular relative flex h-10 cursor-pointer touch-manipulation select-none items-center justify-center rounded-md border text-[11px] font-bold transition-all active:scale-95",
                   isTwoTapAnchor
-                    ? "border-amber-500 bg-amber-400 text-amber-950 ring-2 ring-amber-400/50"
-                    : isDone
-                      ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                      : isNext
-                        ? "border-blue-500 bg-blue-50/70 text-blue-800 ring-2 ring-blue-400/40"
-                        : "border-gray-300 bg-white text-gray-600 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700",
+                    ? "border-amber-500 bg-amber-300 text-amber-950 ring-2 ring-amber-500"
+                    : laps >= 3
+                      ? "border-violet-600 bg-violet-600 text-white shadow-sm"
+                      : laps === 2
+                        ? "border-emerald-600 bg-emerald-600 text-white shadow-sm"
+                        : laps === 1
+                          ? "border-blue-600 bg-blue-600 text-white shadow-sm"
+                          : isNext
+                            ? "border-blue-500 bg-blue-50/70 text-blue-800 ring-2 ring-blue-400/40"
+                            : "border-gray-300 bg-white text-gray-600 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-700",
+                  isWeak && !isTwoTapAnchor && "ring-2 ring-amber-400 border-amber-400",
+                  dimmed && "opacity-20",
                   isGuest && "cursor-not-allowed opacity-60",
                 )}
               >
                 {number}
-                {isDone ? (
+
+                {/* 左上：苦手バッジ */}
+                {isWeak ? (
+                  <span className="pointer-events-none absolute -left-1 -top-1 flex size-3.5 items-center justify-center rounded-sm bg-amber-500 text-[9px] font-extrabold leading-none text-white shadow-xs">
+                    苦
+                  </span>
+                ) : null}
+
+                {/* 右上：周回数バッジ or 1周完了チェック */}
+                {laps >= 2 ? (
+                  <span className="pointer-events-none absolute right-0.5 top-0.5 rounded-xs bg-white/95 px-1 text-[8px] font-extrabold leading-tight text-gray-900">
+                    {laps}周
+                  </span>
+                ) : laps === 1 ? (
                   <Check
                     className="pointer-events-none absolute right-0.5 top-0.5 size-2 text-white"
                     strokeWidth={3}

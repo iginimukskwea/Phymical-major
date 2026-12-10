@@ -36,7 +36,7 @@ export type NormaBook = {
   sort_order: number;
 };
 
-export type NormaRecord = {
+export type NormaRecord = { laps?: number; is_weak?: boolean;
   id: string;
   user_id: string;
   book_id: string;
